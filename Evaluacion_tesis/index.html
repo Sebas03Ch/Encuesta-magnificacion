@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <meta name="description" content="Encuesta académica para la evaluación subjetiva de algoritmos de magnificación de movimiento en video.">
+  <title>Evaluación de magnificación de movimiento | Estudio académico</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2b3a;
+      --muted: #64748b;
+      --line: #dce4ec;
+      --paper: #fff;
+      --canvas: #f5f7fa;
+      --accent: #176b87;
+      --accent-dark: #10546b;
+      --accent-soft: #e8f3f6;
+      --success: #176b50;
+      --danger: #a33b3b;
+      --shadow: 0 16px 48px rgb(26 46 66 / 8%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      line-height: 1.55;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgb(255 255 255 / 94%);
+    }
+    .header-inner, main, .footer-inner {
+      width: min(100% - 32px, 1040px);
+      margin-inline: auto;
+    }
+    .test-mode-button {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 1000;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #35485a;
+      background: rgb(255 255 255 / 96%);
+      box-shadow: 0 6px 18px rgb(26 46 66 / 12%);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .test-mode-button.on {
+      border-color: #9a5b12;
+      color: #fff;
+      background: #9a5b12;
+    }
+    .header-inner {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      color: #fff;
+      background: var(--accent);
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .brand-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .01em; }
+    .brand-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .progress-meta { min-width: 230px; text-align: right; color: var(--muted); font-size: 12px; }
+    .progress-track { height: 6px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: #e9eef2; }
+    .progress-fill { width: 0; height: 100%; background: var(--accent); transition: width .2s ease; }
+    main { min-height: calc(100vh - 135px); padding-block: 34px 52px; }
+    .card {
+      width: min(100%, 820px);
+      margin-inline: auto;
+      padding: clamp(22px, 5vw, 42px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { max-width: 720px; margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: clamp(21px, 3vw, 27px); letter-spacing: -.02em; }
+    h3 { margin: 0; font-size: 16px; }
+    p { margin: 12px 0 0; }
+    .intro { max-width: 680px; color: var(--muted); font-size: 15px; }
+    .notice, .instruction-box {
+      margin-top: 24px;
+      padding: 17px 18px;
+      border: 1px solid #d6e6eb;
+      border-radius: 12px;
+      background: #f3f9fa;
+      color: #344b5c;
+      font-size: 14px;
+    }
+    .notice strong { color: var(--ink); }
+    .field { margin-top: 24px; }
+    .field label, .field-title { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+    .question-group {
+      margin: 22px 0 0;
+      padding: 0;
+      border: 0;
+    }
+    .question-group legend { margin-bottom: 9px; font-size: 14px; font-weight: 700; }
+    .choice-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice-option {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #35485a;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .choice-option:has(input:checked) {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+    .choice-option input { margin: 0; accent-color: var(--accent); }
+    .text-input {
+      width: min(100%, 400px);
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5df;
+      border-radius: 9px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .text-input:focus, button:focus-visible, input:focus-visible {
+      outline: 3px solid rgb(23 107 135 / 22%);
+      outline-offset: 2px;
+    }
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin-top: 20px;
+      color: #35485a;
+      font-size: 14px;
+    }
+    .consent-row input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+    .actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
+    .button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 17px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button-primary { color: white; background: var(--accent); }
+    .button-primary:hover:not(:disabled) { background: var(--accent-dark); }
+    .button-secondary { color: #33475b; border-color: var(--line); background: white; }
+    .button-secondary:hover:not(:disabled) { background: #f4f7f9; }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+    .step-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .step-count {
+      flex: 0 0 auto;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: var(--muted);
+      background: #f8fafb;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .step-description { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+    .video-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
+    .video-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      color: #e8eef3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .video-label span:last-child { color: #aebdca; font-weight: 500; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #080c10; object-fit: contain; }
+    .video-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      color: #b6c4cf;
+      font-size: 11px;
+    }
+    .fullscreen-button {
+      min-height: 32px;
+      padding: 5px 9px;
+      border: 1px solid #465563;
+      border-radius: 7px;
+      color: #f1f5f8;
+      background: #202c36;
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .fullscreen-button:hover { background: #2b3a46; }
+    .video-error { display: none; padding: 8px 11px 11px; color: #ffc2b9; font-size: 12px; }
+    .video-panel.has-error .video-error { display: block; }
+    .rating-section { margin-top: 24px; }
+    .rating-section + .rating-section { margin-top: 19px; }
+    .rating-label { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 700; }
+    .rating-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; }
+    .rating-options.scale-seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .rating-button {
+      min-height: 56px;
+      padding: 8px 6px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: #35485a;
+      background: white;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .rating-button strong { display: block; margin-bottom: 2px; font-size: 14px; }
+    .rating-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .sync-row { margin-top: 14px; }
+    .sync-button { color: var(--accent-dark); border-color: #c8dfe6; background: #f2f8fa; }
+    .status-message {
+      margin-top: 18px;
+      padding: 11px 13px;
+      border-radius: 9px;
+      color: #5b4421;
+      background: #fff8e9;
+      font-size: 13px;
+    }
+    .status-message.error { color: #832f2f; background: #fff0ef; }
+    .hidden { display: none !important; }
+    .thank-you { text-align: center; }
+    .thank-icon {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      color: var(--success);
+      background: #e8f5ef;
+      font-size: 27px;
+      font-weight: 700;
+    }
+    .site-footer { border-top: 1px solid var(--line); color: var(--muted); background: #fff; font-size: 12px; }
+    .footer-inner { padding-block: 18px; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 640px) {
+      .header-inner, main, .footer-inner { width: min(100% - 24px, 1040px); }
+      .header-inner { min-height: 68px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand-title { max-width: 210px; font-size: 12px; }
+      .brand-subtitle { font-size: 10px; }
+      .progress-meta { min-width: 94px; max-width: 112px; font-size: 10px; }
+      main { padding-block: 20px 34px; }
+      .card { border-radius: 14px; }
+      .video-grid { grid-template-columns: 1fr; }
+      .rating-options.scale-seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .rating-button { min-height: 53px; }
+      .actions { align-items: stretch; }
+      .actions .button { flex: 1; padding-inline: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <button type="button" id="test-mode-button" class="test-mode-button" aria-pressed="true">Modo ON</button>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div>
+          <p class="brand-title">Evaluación de magnificación de movimiento</p>
+          <p class="brand-subtitle">Estudio académico · Evaluación subjetiva</p>
+        </div>
+      </div>
+      <div id="progress-meta" class="progress-meta" aria-live="polite">
+        <span id="progress-label">Información inicial</span>
+        <div class="progress-track" role="progressbar" aria-label="Progreso de la evaluación" aria-valuemin="0" aria-valuemax="72" aria-valuenow="0">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <form id="survey-form" name="evaluacion-magnificacion" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="evaluacion-magnificacion">
+      <p class="sr-only">
+        <label>No completar: <input name="bot-field"></label>
+      </p>
+      <input type="hidden" name="participant_id" value="">
+      <input type="hidden" name="consent" value="">
+      <input type="hidden" name="final_comment" value="">
+      <input type="hidden" name="modoEvaluacion" value="">
+      <input type="hidden" name="acr_p01_clarity" value=""><input type="hidden" name="acr_p01_naturalness" value=""><input type="hidden" name="acr_p01_stability" value="">
+      <input type="hidden" name="acr_p02_clarity" value=""><input type="hidden" name="acr_p02_naturalness" value=""><input type="hidden" name="acr_p02_stability" value="">
+      <input type="hidden" name="acr_p03_clarity" value=""><input type="hidden" name="acr_p03_naturalness" value=""><input type="hidden" name="acr_p03_stability" value="">
+      <input type="hidden" name="acr_p04_clarity" value=""><input type="hidden" name="acr_p04_naturalness" value=""><input type="hidden" name="acr_p04_stability" value="">
+      <input type="hidden" name="acr_p05_clarity" value=""><input type="hidden" name="acr_p05_naturalness" value=""><input type="hidden" name="acr_p05_stability" value="">
+      <input type="hidden" name="acr_p06_clarity" value=""><input type="hidden" name="acr_p06_naturalness" value=""><input type="hidden" name="acr_p06_stability" value="">
+      <input type="hidden" name="acr_p07_clarity" value=""><input type="hidden" name="acr_p07_naturalness" value=""><input type="hidden" name="acr_p07_stability" value="">
+      <input type="hidden" name="acr_p08_clarity" value=""><input type="hidden" name="acr_p08_naturalness" value=""><input type="hidden" name="acr_p08_stability" value="">
+      <input type="hidden" name="acr_p09_clarity" value=""><input type="hidden" name="acr_p09_naturalness" value=""><input type="hidden" name="acr_p09_stability" value="">
+      <input type="hidden" name="acr_p10_clarity" value=""><input type="hidden" name="acr_p10_naturalness" value=""><input type="hidden" name="acr_p10_stability" value="">
+      <input type="hidden" name="acr_p11_clarity" value=""><input type="hidden" name="acr_p11_naturalness" value=""><input type="hidden" name="acr_p11_stability" value="">
+      <input type="hidden" name="acr_p12_clarity" value=""><input type="hidden" name="acr_p12_naturalness" value=""><input type="hidden" name="acr_p12_stability" value="">
+      <input type="hidden" name="dsis_o01_p01" value=""><input type="hidden" name="dsis_o01_p02" value=""><input type="hidden" name="dsis_o01_p03" value="">
+      <input type="hidden" name="dsis_o02_p04" value=""><input type="hidden" name="dsis_o02_p05" value=""><input type="hidden" name="dsis_o02_p06" value="">
+      <input type="hidden" name="dsis_o03_p07" value=""><input type="hidden" name="dsis_o03_p08" value=""><input type="hidden" name="dsis_o03_p09" value="">
+      <input type="hidden" name="dsis_o04_p10" value=""><input type="hidden" name="dsis_o04_p11" value=""><input type="hidden" name="dsis_o04_p12" value="">
+      <input type="hidden" name="pc_o01_pair1" value=""><input type="hidden" name="pc_o01_pair2" value=""><input type="hidden" name="pc_o01_pair3" value="">
+      <input type="hidden" name="pc_o02_pair1" value=""><input type="hidden" name="pc_o02_pair2" value=""><input type="hidden" name="pc_o02_pair3" value="">
+      <input type="hidden" name="pc_o03_pair1" value=""><input type="hidden" name="pc_o03_pair2" value=""><input type="hidden" name="pc_o03_pair3" value="">
+      <input type="hidden" name="pc_o04_pair1" value=""><input type="hidden" name="pc_o04_pair2" value=""><input type="hidden" name="pc_o04_pair3" value="">
+      <div id="app" class="card" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>Participación voluntaria · Respuestas asociadas únicamente a un identificador anónimo.</div>
+      <div>
+        Fuentes de los videos:
+        Escenas propias generadas para la tesis;
+        <a href="https://sites.google.com/view/ybenezeth/ubfcrppg" target="_blank" rel="noopener noreferrer">UBFC-rPPG</a> (Bobbia et al.;
+        <a href="https://docs.google.com/spreadsheets/d/1oT_t9EHB_SzqwoQt-7VWvyLpFgCoLZT1/edit" target="_blank" rel="noopener noreferrer">acuerdo de uso por sujeto</a>);
+        <a href="https://zenodo.org/records/15119038" target="_blank" rel="noopener noreferrer">CAMELOT</a> (Dragonetti, Civera, Miraglia y Ceravolo, 2025,
+        <a href="https://doi.org/10.3390/data10040045" target="_blank" rel="noopener noreferrer">doi:10.3390/data10040045</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>);
+        <a href="https://people.csail.mit.edu/nwadhwa/phase-video/" target="_blank" rel="noopener noreferrer">Motor de MIT/CSAIL</a> (Wadhwa et al.; autorización de redistribución por confirmar).
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    "use strict";
+
+    let TEST_MODE = true;
+    const algorithms = ["EVM", "Phase-Based", "Riesz"];
+    const DRIVE_ENDPOINT = "https://script.google.com/macros/s/AKfycbxeiBKy9K-iMmTv064A2CJK7BGNh4SSsaiUNuANrGb5Naa8i8qoJRnN8wj5aubWwapU/exec";
+    const pairDefinitions = [[0, 1], [0, 2], [1, 2]];
+    const acrAttributes = [
+      { key: "clarity", label: "Claridad del movimiento magnificado" },
+      { key: "naturalness", label: "Naturalidad visual (ausencia de artefactos)" },
+      { key: "stability", label: "Estabilidad temporal" }
+    ];
+    const acrScale = [
+      { value: 5, label: "Excelente" },
+      { value: 4, label: "Buena" },
+      { value: 3, label: "Regular" },
+      { value: 2, label: "Pobre" },
+      { value: 1, label: "Mala" }
+    ];
+    const dsisScale = [
+      { value: 5, label: "Imperceptibles" },
+      { value: 4, label: "Perceptibles, pero no molestas" },
+      { value: 3, label: "Ligeramente molestas" },
+      { value: 2, label: "Molestas" },
+      { value: 1, label: "Muy molestas" }
+    ];
+    const pcScale = [
+      { value: -3, label: "Mucho peor" },
+      { value: -2, label: "Peor" },
+      { value: -1, label: "Ligeramente peor" },
+      { value: 0, label: "Igual" },
+      { value: 1, label: "Ligeramente mejor" },
+      { value: 2, label: "Mejor" },
+      { value: 3, label: "Mucho mejor" }
+    ];
+    const progressSections = [
+      { type: "acr", part: 1, label: "Parte 1 · ACR · valoración individual" },
+      { type: "dsis", part: 1, label: "Parte 1 · DSIS · original y procesado" },
+      { type: "pc", part: 1, label: "Parte 1 · PC · comparación por pares" },
+      { type: "acr", part: 2, label: "Parte 2 · ACR · luminosidad y color" },
+      { type: "dsis", part: 2, label: "Parte 2 · DSIS · original y procesado" },
+      { type: "pc", part: 2, label: "Parte 2 · PC · comparación por pares" }
+    ];
+
+    const vibrationScenes = [
+      { folder: "01_Barra", stem: "barra" },
+      { folder: "02_Rectangulo", stem: "rectangulo" },
+      { folder: "03_Estructura_CAMELOT", stem: "camelot_impulso" },
+      { folder: "04_Motor", stem: "motor" }
+    ];
+    const colorScenes = [
+      { folder: "01_Discos", stem: "discos_color" },
+      { folder: "02_Elipse", stem: "elipse_color" },
+      { folder: "03_Rostro_UBFC_5", stem: "rostro_tono_5_color" },
+      { folder: "04_Rostro_UBFC_11", stem: "rostro_tono_11_color" }
+    ];
+    const criterionFolders = {
+      1: { acr: "01_ACR_claridad", dsis: "09_DSIS_deterioro", pc: "14_PC_preferencia" },
+      2: { acr: "05_ACR_calidad", dsis: "09_DSIS_deterioro", pc: "14_PC_preferencia" }
+    };
+    function getVideoSource(code, trial) {
+      if (!trial) return `./videos/${code.toLowerCase()}.mp4`;
+      const isProcessed = /^P\d+$/i.test(code);
+      const scene = trial.part === 1
+        ? vibrationScenes[trial.baseIndex - 1]
+        : colorScenes[trial.baseIndex - 1];
+      if (!scene) return `./videos/${code.toLowerCase()}.mp4`;
+      const category = trial.part === 1 ? "Vibracion" : "Color";
+      const methodFolder = criterionFolders[trial.part][trial.method];
+      const algorithmIndex = isProcessed
+        ? ((Number(code.slice(1)) - 1) % 3)
+        : null;
+      const algorithmName = algorithmIndex === 0 ? "EVM" : algorithmIndex === 1 ? "PVM" : "Riesz";
+      const suffix = isProcessed ? `_${algorithmName}.mp4` : "_Original.mp4";
+      return `./videos/${category}/${methodFolder}/${scene.folder}/${scene.stem}${suffix}`;
+    }
+    const trials = buildTrials();
+    const answers = { acr: {}, dsis: {}, pc: {} };
+    const watched = new Set();
+    const app = document.getElementById("app");
+    const form = document.getElementById("survey-form");
+    const progressFill = document.getElementById("progress-fill");
+    const progressLabel = document.getElementById("progress-label");
+    const progressBar = document.querySelector('[role="progressbar"]');
+    let activeSection = 0;
+    let activeTrial = 0;
+    let participantId = "";
+    let consentGiven = false;
+    let submissionBusy = false;
+
+    const testModeButton = document.getElementById("test-mode-button");
+    function updateTestModeButton() {
+      testModeButton.textContent = TEST_MODE ? "Modo ON" : "Modo OFF";
+      testModeButton.classList.toggle("on", TEST_MODE);
+      testModeButton.setAttribute("aria-pressed", String(TEST_MODE));
+      setNetlifyField("modoEvaluacion", TEST_MODE ? "PRUEBA" : "NORMAL");
+    }
+    testModeButton.addEventListener("click", () => {
+      TEST_MODE = !TEST_MODE;
+      updateTestModeButton();
+      if (typeof updateNextButton === "function") updateNextButton();
+    });
+    updateTestModeButton();
+    setNetlifyField("modoEvaluacion", TEST_MODE ? "PRUEBA" : "NORMAL");
+
+    function pad2(number) {
+      return String(number).padStart(2, "0");
+    }
+
+    function buildTrials() {
+      const bases = [
+        { part: 1, index: 1, original: "O01", type: "synthetic", phenomena: ["movement"] },
+        { part: 1, index: 2, original: "O02", type: "synthetic", phenomena: ["movement"] },
+        { part: 1, index: 3, original: "O03", type: "natural", phenomena: ["movement"] },
+        { part: 1, index: 4, original: "O04", type: "natural", phenomena: ["movement"] },
+        { part: 2, index: 1, original: "O05", type: "synthetic", phenomena: ["luminosity", "color"] },
+        { part: 2, index: 2, original: "O06", type: "synthetic", phenomena: ["luminosity", "color"] },
+        { part: 2, index: 3, original: "O07", type: "natural", phenomena: ["luminosity", "color"] },
+        { part: 2, index: 4, original: "O08", type: "natural", phenomena: ["luminosity", "color"] }
+      ];
+      const acr = [];
+      const dsis = [];
+      const pc = [];
+
+      bases.forEach(base => {
+        const baseOffset = (base.part === 1 ? base.index - 1 : base.index + 3) * 3;
+        for (let algorithm = 0; algorithm < algorithms.length; algorithm += 1) {
+          const processedNumber = baseOffset + algorithm + 1;
+          const processed = `P${pad2(processedNumber)}`;
+          acr.push({
+            code: `part${base.part}-acr-${processed.toLowerCase()}`,
+            original: base.original,
+            processed,
+            method: "acr",
+            baseIndex: base.index,
+            algorithm: algorithms[algorithm],
+            part: base.part,
+            type: base.type,
+            phenomena: base.phenomena
+          });
+          dsis.push({
+            code: `part${base.part}-dsis-${base.original.toLowerCase()}-${processed.toLowerCase()}`,
+            original: base.original,
+            processed,
+            method: "dsis",
+            baseIndex: base.index,
+            algorithm: algorithms[algorithm],
+            part: base.part,
+            type: base.type,
+            phenomena: base.phenomena
+          });
+        }
+
+        const baseNumber = baseOffset + 1;
+        pairDefinitions.forEach(([firstAlgorithm, secondAlgorithm], pairIndex) => {
+          pc.push({
+            code: `part${base.part}-pc-${base.original.toLowerCase()}-pair${pairIndex + 1}`,
+            original: base.original,
+            first: `P${pad2(baseNumber + firstAlgorithm)}`,
+            second: `P${pad2(baseNumber + secondAlgorithm)}`,
+            method: "pc",
+            baseIndex: base.index,
+            firstAlgorithm: algorithms[firstAlgorithm],
+            secondAlgorithm: algorithms[secondAlgorithm],
+            part: base.part,
+            type: base.type,
+            phenomena: base.phenomena
+          });
+        });
+      });
+
+      return [
+        acr.filter(trial => trial.part === 1),
+        dsis.filter(trial => trial.part === 1),
+        pc.filter(trial => trial.part === 1),
+        acr.filter(trial => trial.part === 2),
+        dsis.filter(trial => trial.part === 2),
+        pc.filter(trial => trial.part === 2)
+      ];
+    }
+
+    function setNetlifyField(name, value) {
+      let field = form.elements.namedItem(name);
+      if (!field) {
+        field = document.createElement("input");
+        field.type = "hidden";
+        field.name = name;
+        form.appendChild(field);
+      }
+      field.value = String(value);
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function updateProgress() {
+      if (activeSection === -2) {
+        progressFill.style.width = "100%";
+        progressBar.setAttribute("aria-valuenow", "72");
+        progressLabel.textContent = "Envío de respuestas";
+        return;
+      }
+      const totalsBeforeSection = trials
+        .slice(0, Math.max(activeSection, 0))
+        .reduce((total, sectionTrials) => total + sectionTrials.length, 0);
+      const current = activeSection < 0
+        ? 0
+        : totalsBeforeSection + activeTrial;
+      const percent = Math.round((current / 72) * 100);
+      progressFill.style.width = `${percent}%`;
+      progressBar.setAttribute("aria-valuenow", String(current));
+      progressLabel.textContent = activeSection < 0
+        ? "Información inicial"
+        : `${progressSections[activeSection].label} · ${activeTrial + 1}/${trials[activeSection].length}`;
+    }
+
+    function renderWelcome() {
+      activeSection = -1;
+      updateProgress();
+      app.innerHTML = `
+        <p class="eyebrow">Protocolo de investigación · Video</p>
+        <h1>Evaluación subjetiva de la magnificación de movimiento</h1>
+        <p class="intro">Esta encuesta compara videos en los que se resaltan movimientos pequeños que normalmente casi no se notan, como una vibración leve o un pulso. No se trata de hacer zoom ni de agrandar la imagen. No hay respuestas correctas o incorrectas; responda según lo que usted perciba.</p>
+        <div class="notice">
+          <strong>Antes de comenzar</strong>
+          <p>La participación es voluntaria y las respuestas se utilizarán con fines académicos. Se registrará un identificador anónimo, sin solicitar datos personales. Puede abandonar la evaluación antes de enviarla.</p>
+          <p>La evaluación comprende las dos partes de magnificación. Se recomienda usar un lugar tranquilo, orientación horizontal y pantalla completa. Observe cada video completo.</p>
+          <p><strong>¿Qué significa “artefacto”?</strong> Es un defecto visual añadido al procesar el video, por ejemplo, un contorno duplicado, parpadeo, borrosidad o una deformación que no estaba en la escena. El movimiento resaltado a propósito no es un defecto.</p>
+          <p><strong>¿Qué debe observar?</strong> Si el movimiento se distingue con claridad, si el video parece natural y si se ve estable y fluido. No necesita conocer los nombres de los métodos ni saber cómo funcionan.</p>
+        </div>
+        <div class="field">
+          <label for="participant-id">Identificador anónimo de participante</label>
+          <input class="text-input" id="participant-id" maxlength="40" autocomplete="off" required placeholder="Ej.: P-001" value="${escapeHTML(participantId)}">
+        </div>
+        <label class="consent-row">
+          <input id="consent-check" type="checkbox" required ${consentGiven ? "checked" : ""}>
+          <span>He leído la información anterior y acepto participar voluntariamente en esta evaluación.</span>
+        </label>
+        <div class="actions">
+          <span></span>
+          <button class="button button-primary" id="begin-button" type="button">Comenzar evaluación <span aria-hidden="true">→</span></button>
+        </div>
+      `;
+      document.getElementById("begin-button").addEventListener("click", () => {
+        const idInput = document.getElementById("participant-id");
+        const consent = document.getElementById("consent-check");
+        if (!idInput.reportValidity() || !consent.reportValidity()) return;
+        participantId = idInput.value.trim();
+        if (!participantId) {
+          idInput.setCustomValidity("Ingrese un identificador anónimo.");
+          idInput.reportValidity();
+          idInput.setCustomValidity("");
+          return;
+        }
+        setNetlifyField("participant_id", participantId);
+        setNetlifyField("consent", "Sí");
+        consentGiven = true;
+        renderPartIntro(0);
+      });
+    }
+
+    function formatScore(value, label) {
+      const shown = value > 0 ? `+${value}` : String(value);
+      return `<strong>${shown}</strong>${escapeHTML(label)}`;
+    }
+
+    function ratingButtons(scale, currentValue, onSelect, seven = false) {
+      return `<div class="rating-options${seven ? " scale-seven" : ""}">${scale.map(option => `
+        <button type="button" class="rating-button" data-score="${option.value}" aria-pressed="${currentValue === option.value}">
+          ${formatScore(option.value, option.label)}
+        </button>
+      `).join("")}</div>`;
+    }
+
+    function videoPanel(code, label, slot, trial) {
+      const id = `video-${slot}`;
+      const safeCode = escapeHTML(code);
+      const source = escapeHTML(getVideoSource(code, trial));
+      const sourceMarkup = source
+        ? `<source src="${source}" type="video/mp4">`
+        : "";
+      const watchStatus = TEST_MODE
+        ? "Modo de prueba: reproducción opcional."
+        : "Reproduzca el video hasta el final.";
+      return `
+        <section class="video-panel" data-video-panel="${slot}" aria-label="${escapeHTML(label)}">
+          <div class="video-label"><span>${escapeHTML(label)}</span><span>${safeCode}</span></div>
+          <video id="${id}" controls playsinline preload="metadata" aria-label="${escapeHTML(label)} ${safeCode}">
+            ${sourceMarkup}
+            Su navegador no puede reproducir video HTML5.
+          </video>
+          <div class="video-tools">
+            <span data-watch-status="${slot}">${watchStatus}</span>
+            <button type="button" class="fullscreen-button" data-fullscreen="${id}" aria-label="Ver ${safeCode} en pantalla completa">⛶ Pantalla completa</button>
+          </div>
+          <div class="video-error" role="status">No se pudo cargar ${safeCode}. Compruebe que exista ${source} en el despliegue.</div>
+        </section>`;
+    }
+
+    function makeTrialMarkup(sectionIndex, trial, saved) {
+      const method = sectionIndex % 3;
+      if (method === 0) {
+        if (sectionIndex === 3) {
+          const attributes = [
+            { key: "luminosity", label: "Visualización de los cambios de luminosidad", explanation: "Observe si los cambios de brillo, es decir, las zonas que se vuelven ligeramente más claras u oscuras, pueden distinguirse con facilidad." },
+            { key: "color", label: "Visualización de los cambios de color", explanation: "Observe si las pequeñas variaciones de color pueden distinguirse claramente en las zonas donde ocurren." },
+            { key: "naturalness", label: "Naturalidad de los cambios visuales", explanation: "Observe si los cambios de brillo y color se presentan de manera natural, sin parecer exagerados o artificiales." },
+            { key: "stability", label: "Estabilidad visual", explanation: "Observe si el video se mantiene estable, sin parpadeos no deseados, cambios bruscos de brillo o variaciones de color que dificulten la observación." },
+            { key: "quality", label: "Calidad visual general", explanation: "Considere la claridad de los cambios observados, la naturalidad de los colores, el brillo y la presencia de posibles defectos visuales." }
+          ].filter(attribute => attribute.key === "luminosity"
+            ? trial.phenomena.includes("luminosity")
+            : attribute.key === "color"
+              ? trial.phenomena.includes("color")
+              : true);
+          return `
+            <div class="video-grid">${videoPanel(trial.processed, "Video procesado", "main", trial)}</div>
+            <section class="rating-section">
+              <h3>Valore el video procesado</h3>
+              <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
+              ${attributes.map(attribute => `
+                <div class="rating-section" data-attribute-key="${attribute.key}">
+                  <span class="rating-label">${attribute.label}</span>
+                  <p class="step-description">${attribute.explanation}</p>
+                  ${ratingButtons(acrScale, saved[attribute.key], null)}
+                </div>
+              `).join("")}
+            </section>`;
+        }
+        return `
+          <div class="video-grid">${videoPanel(trial.processed, "Video procesado", "main", trial)}</div>
+          <section class="rating-section">
+            <h3>Valore el video procesado</h3>
+            <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
+            ${acrAttributes.map(attribute => `
+              <div class="rating-section" data-attribute-key="${attribute.key}">
+                <span class="rating-label">${attribute.label}</span>
+                <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue el movimiento que se quiso resaltar?" : attribute.key === "naturalness" ? "¿Parece un video natural, sin contornos dobles, parpadeos o deformaciones extrañas?" : "¿Se ve fluido y constante, sin cambios bruscos ni parpadeo?"}</p>
+                ${ratingButtons(acrScale, saved[attribute.key], null)}
+              </div>
+            `).join("")}
+          </section>`;
+      }
+      if (method === 1) {
+        if (sectionIndex === 4) {
+          const attributes = [
+            { key: "luminosity", label: "Alteraciones no deseadas de luminosidad", explanation: "Observe si aparecen zonas demasiado claras u oscuras, cambios bruscos de brillo o parpadeos que no corresponden al fenómeno que se desea observar." },
+            { key: "color", label: "Alteraciones no deseadas de color", explanation: "Observe si aparecen colores extraños, manchas de color o cambios de tonalidad en zonas donde no deberían producirse." },
+            { key: "defects", label: "Defectos visuales", explanation: "Observe si aparecen manchas, ruido, bordes extraños, parpadeos u otros defectos que dificulten la visualización." },
+            { key: "general", label: "Deterioro visual general", explanation: "Considere únicamente los cambios que perjudican la calidad del video, sin penalizar los cambios de luminosidad o color que se desean hacer visibles." }
+          ].filter(attribute => attribute.key === "luminosity"
+            ? trial.phenomena.includes("luminosity")
+            : attribute.key === "color"
+              ? trial.phenomena.includes("color")
+              : true);
+          return `
+            <div class="video-grid">
+              ${videoPanel(trial.original, "Primero · video original", "main", trial)}
+              ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
+            </div>
+            <section class="rating-section">
+              <h3>Califique las alteraciones visuales</h3>
+              ${attributes.map(attribute => `
+                <div class="rating-section" data-attribute-key="${attribute.key}">
+                  <span class="rating-label">${attribute.label}</span>
+                  <p class="step-description">${attribute.explanation}</p>
+                  ${ratingButtons(dsisScale, saved[attribute.key], null)}
+                </div>
+              `).join("")}
+            </section>`;
+        }
+        return `
+          <div class="video-grid">
+            ${videoPanel(trial.original, "Primero · video original", "main", trial)}
+            ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
+          </div>
+          <section class="rating-section">
+            <h3>Califique las alteraciones visuales</h3>
+            <p class="step-description">“Artefactos” son defectos añadidos, como parpadeo, bordes dobles o deformaciones. No cuente como defecto el movimiento que se quiso resaltar. Una puntuación alta significa que los defectos molestan poco o nada.</p>
+            ${ratingButtons(dsisScale, saved.score, null)}
+          </section>`;
+      }
+      if (sectionIndex === 5) {
+        const attributes = [
+          { key: "luminosity", label: "Comparación de luminosidad", explanation: "Compare ambos videos e identifique en cuál se distinguen con mayor claridad los cambios de brillo." },
+          { key: "color", label: "Comparación de color", explanation: "Compare ambos videos e identifique en cuál se distinguen mejor las pequeñas variaciones de color." },
+          { key: "naturalness", label: "Naturalidad visual", explanation: "Seleccione el video cuyos cambios de brillo y color se observan de manera menos artificial o exagerada." },
+          { key: "stability", label: "Estabilidad visual", explanation: "Seleccione el video que presenta menos parpadeos no deseados, cambios bruscos de brillo o alteraciones de color." },
+          { key: "quality", label: "Preferencia general", explanation: "Considere la facilidad para observar los cambios, la naturalidad de los colores, la estabilidad del video y la ausencia de defectos visuales." }
+        ].filter(attribute => attribute.key === "luminosity"
+          ? trial.phenomena.includes("luminosity")
+          : attribute.key === "color"
+            ? trial.phenomena.includes("color")
+            : true);
+        return `
+          <div class="video-grid">
+            ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
+            ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
+          </div>
+          <div class="sync-row">
+            <button type="button" class="button button-secondary sync-button" id="sync-button">▶ Reproducir ambos resultados</button>
+          </div>
+          <section class="rating-section">
+            <h3>Compare los dos resultados</h3>
+            ${attributes.map(attribute => `
+              <div class="rating-section" data-attribute-key="${attribute.key}">
+                <span class="rating-label">${attribute.label}</span>
+                <p class="step-description">${attribute.explanation}</p>
+                ${ratingButtons(pcScale, saved[attribute.key], null, true)}
+              </div>
+            `).join("")}
+          </section>`;
+      }
+      return `
+        <div class="video-grid">
+          ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
+          ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
+        </div>
+        <div class="sync-row">
+          <button type="button" class="button button-secondary sync-button" id="sync-button">▶ Reproducir ambos resultados</button>
+        </div>
+        <section class="rating-section">
+          <h3>Compare los dos resultados</h3>
+          <p class="step-description">Ambos corresponden al mismo video original. Indique si el segundo (B) se ve peor o mejor que el primero (A), considerando qué tan claro, natural y estable parece. No hay una opción correcta.</p>
+          ${ratingButtons(pcScale, saved.score, null, true)}
+        </section>`;
+    }
+
+    function getSavedAnswer(sectionIndex, trial) {
+      const section = ["acr", "dsis", "pc"][sectionIndex % 3];
+      return answers[section][trial.code] || {};
+    }
+
+    function renderPartIntro(part) {
+      activeSection = part === 0 ? 0 : 3;
+      activeTrial = 0;
+      updateProgress();
+      app.innerHTML = part === 0 ? `
+        <p class="eyebrow">Parte 1</p>
+        <h2>Parte 1: Evaluación de movimientos y vibraciones sutiles</h2>
+        <p class="intro">Evalúe los videos sintéticos y naturales correspondientes a movimientos y vibraciones sutiles mediante ACR, DSIS y PC.</p>
+        <div class="notice">
+          <strong>Antes de comenzar</strong>
+          <p>Observe o reproduzca voluntariamente los videos. En modo de prueba puede continuar sin esperar su reproducción; en modo normal deben observarse hasta el final.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="part-back">← Anterior</button>
+          <button type="button" class="button button-primary" id="part-next">Comenzar Parte 1 →</button>
+        </div>
+      ` : `
+        <p class="eyebrow">Parte 2</p>
+        <h2>Parte 2: Evaluación de la magnificación de luminosidad y color</h2>
+        <p class="intro">Evalúe los videos sintéticos y naturales mediante ACR, DSIS y PC. Las preguntas sobre luminosidad o color se omitirán cuando el fenómeno no esté presente en la secuencia.</p>
+        <div class="notice">
+          <strong>Antes de comenzar</strong>
+          <p>Considere únicamente los cambios de brillo y color pertinentes. No penalice automáticamente la magnificación intencional ni califique un fenómeno que no aparece.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="part-back">← Anterior</button>
+          <button type="button" class="button button-primary" id="part-next">Comenzar Parte 2 →</button>
+        </div>
+      `;
+      document.getElementById("part-back").addEventListener("click", () => {
+        if (part === 0) renderWelcome();
+        else {
+          activeSection = 2;
+          activeTrial = trials[2].length - 1;
+          renderTrial();
+        }
+      });
+      document.getElementById("part-next").addEventListener("click", () => renderTrial());
+    }
+
+    function renderTrial() {
+      updateProgress();
+      const sectionName = progressSections[activeSection].label;
+      const trial = trials[activeSection][activeTrial];
+      const saved = getSavedAnswer(activeSection, trial);
+      const descriptions = [
+        "Observe el video completo. Valore si el movimiento resaltado se distingue, si la imagen parece natural y si se ve fluida.",
+        "Observe primero el original y luego el video con el movimiento resaltado. Juzgue los defectos añadidos, no el movimiento resaltado a propósito.",
+        "Compare dos resultados del mismo video. Indique si B se ve peor o mejor que A; los nombres de los métodos no importan.",
+        "Observe el video completo y califique los pequeños cambios de luminosidad y color que puedan distinguirse.",
+        "Observe primero el original y luego el video procesado. Califique las alteraciones no deseadas sin penalizar los cambios intencionales.",
+        "Compare dos resultados del mismo video. Indique cuál permite observar mejor los cambios aplicables y cuál presenta mejor calidad visual."
+      ];
+      const titles = [
+        "Valoración individual",
+        "Original y procesado",
+        "Comparación por pares",
+        "Valoración individual",
+        "Original y procesado",
+        "Comparación por pares"
+      ];
+      app.innerHTML = `
+        <div class="step-top">
+          <div>
+            <p class="eyebrow">${escapeHTML(sectionName)}</p>
+            <h2>${titles[activeSection]}</h2>
+            <p class="step-description">${descriptions[activeSection]}</p>
+          </div>
+          <span class="step-count">Ensayo ${activeTrial + 1} de ${trials[activeSection].length}</span>
+        </div>
+        ${makeTrialMarkup(activeSection, trial, saved)}
+        <div id="trial-status" class="status-message hidden" role="status"></div>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="back-button">← Anterior</button>
+          <button type="button" class="button button-primary" id="next-button">${activeSection === 5 && activeTrial === trials[5].length - 1 ? "Finalizar evaluación" : "Siguiente"} →</button>
+        </div>
+      `;
+      bindTrialEvents(trial, saved);
+    }
+
+    function getRequiredVideoSlots(sectionIndex) {
+      const method = sectionIndex % 3;
+      return method === 0 ? ["main"] : ["main", "second"];
+    }
+
+    function bindTrialEvents(trial, saved) {
+      const methodName = ["ACR", "DSIS", "PC"][activeSection % 3];
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_part`, trial.part);
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_phenomenon`, trial.phenomena.join("|"));
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_video`, trial.processed || trial.original);
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_type`, trial.type);
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_method`, methodName);
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_algorithm`, trial.algorithm || "");
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_original_video`, trial.original || "");
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_processed_video`, trial.processed || "");
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_first_video`, trial.first || "");
+      setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_second_video`, trial.second || "");
+      if (methodName === "PC") {
+        setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_first_algorithm`, trial.firstAlgorithm);
+        setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_second_algorithm`, trial.secondAlgorithm);
+        setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_presentation_order`, `${trial.firstAlgorithm}|${trial.secondAlgorithm}`);
+      }
+      if (trial.part === 2) {
+        const applicable = trial.phenomena;
+        const method = activeSection % 3;
+        if (method === 0) {
+          if (!applicable.includes("luminosity")) setNetlifyField(`part2_acr_${trial.processed.toLowerCase()}_luminosity`, "NA");
+          if (!applicable.includes("color")) setNetlifyField(`part2_acr_${trial.processed.toLowerCase()}_color`, "NA");
+        } else if (method === 1) {
+          if (!applicable.includes("luminosity")) setNetlifyField(`part2_dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}_luminosity`, "NA");
+          if (!applicable.includes("color")) setNetlifyField(`part2_dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}_color`, "NA");
+        } else {
+          if (!applicable.includes("luminosity")) setNetlifyField(`part2_${trial.code.replaceAll("-", "_")}_luminosity`, "NA");
+          if (!applicable.includes("color")) setNetlifyField(`part2_${trial.code.replaceAll("-", "_")}_color`, "NA");
+        }
+      }
+      const requiredSlots = getRequiredVideoSlots(activeSection);
+      requiredSlots.forEach(slot => {
+        const video = document.getElementById(`video-${slot}`);
+        const watchKey = `${trial.code}:${slot}`;
+        const status = document.querySelector(`[data-watch-status="${slot}"]`);
+        if (watched.has(watchKey)) {
+          status.textContent = "Video observado hasta el final.";
+        } else if (TEST_MODE) {
+          status.textContent = "Modo de prueba: reproducción opcional.";
+        }
+        video.addEventListener("ended", () => {
+          watched.add(watchKey);
+          status.textContent = "Video observado hasta el final.";
+          updateNextButton();
+        });
+        video.addEventListener("error", () => {
+          document.querySelector(`[data-video-panel="${slot}"]`).classList.add("has-error");
+        });
+        document.querySelector(`[data-fullscreen="video-${slot}"]`).addEventListener("click", () => enterFullscreen(video));
+      });
+
+      app.querySelectorAll(".rating-button").forEach(button => {
+        button.addEventListener("click", () => {
+          const value = Number(button.dataset.score);
+          const method = activeSection % 3;
+          const attributeContainer = button.closest("[data-attribute-key]");
+          const attributeKey = attributeContainer ? attributeContainer.dataset.attributeKey : null;
+          if (method === 0) {
+            if (attributeKey) {
+              answers.acr[trial.code] = { ...(answers.acr[trial.code] || {}), [attributeKey]: value };
+              const fieldCode = trial.processed.toLowerCase();
+              const fieldName = trial.part === 1
+                ? `acr_${fieldCode}_${attributeKey}`
+                : `part2_acr_${fieldCode}_${attributeKey}`;
+              setNetlifyField(fieldName, value);
+            }
+          } else if (method === 1) {
+            if (trial.part === 1) {
+              answers.dsis[trial.code] = { score: value };
+              setNetlifyField(`dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}`, value);
+            } else if (attributeKey) {
+              answers.dsis[trial.code] = { ...(answers.dsis[trial.code] || {}), [attributeKey]: value };
+              setNetlifyField(`part2_dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}_${attributeKey}`, value);
+            }
+          } else if (trial.part === 1) {
+            answers.pc[trial.code] = { score: value };
+            setNetlifyField(trial.code.replaceAll("-", "_"), value);
+          } else if (attributeKey) {
+            answers.pc[trial.code] = { ...(answers.pc[trial.code] || {}), [attributeKey]: value };
+            setNetlifyField(`part2_${trial.code.replaceAll("-", "_")}_${attributeKey}`, value);
+          }
+          renderTrial();
+        });
+      });
+
+      const syncButton = document.getElementById("sync-button");
+      if (syncButton) {
+        syncButton.addEventListener("click", async () => {
+          const videos = [document.getElementById("video-main"), document.getElementById("video-second")];
+          videos.forEach(video => { video.currentTime = 0; });
+          const results = await Promise.allSettled(videos.map(video => video.play()));
+          if (results.some(result => result.status === "rejected")) {
+            showStatus("No fue posible iniciar ambos videos. Use los controles de cada reproductor.", true);
+          }
+        });
+      }
+
+      document.getElementById("back-button").addEventListener("click", previousTrial);
+      document.getElementById("next-button").addEventListener("click", nextTrial);
+      updateNextButton();
+    }
+
+    function updateNextButton() {
+      const nextButton = document.getElementById("next-button");
+      if (!nextButton) return;
+      const trial = trials[activeSection][activeTrial];
+      const requiredSlots = getRequiredVideoSlots(activeSection);
+      const watchedAll = TEST_MODE
+        || requiredSlots.every(slot => watched.has(`${trial.code}:${slot}`));
+      const answer = getSavedAnswer(activeSection, trial);
+      const method = activeSection % 3;
+      let answered = false;
+      if (trial.part === 1) {
+        answered = method === 0
+          ? acrAttributes.every(attribute => Number.isInteger(answer[attribute.key]))
+          : Number.isInteger(answer.score);
+      } else if (method === 0) {
+        const required = ["naturalness", "stability", "quality"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        answered = required.every(key => Number.isInteger(answer[key]));
+      } else if (method === 1) {
+        const required = ["defects", "general"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        answered = required.every(key => Number.isInteger(answer[key]));
+      } else {
+        const required = ["naturalness", "stability", "quality"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        answered = required.every(key => Number.isInteger(answer[key]));
+      }
+      nextButton.disabled = !watchedAll || !answered;
+    }
+
+    async function enterFullscreen(element) {
+      try {
+        if (element.requestFullscreen) await element.requestFullscreen();
+        else if (element.webkitEnterFullscreen) element.webkitEnterFullscreen();
+        else showStatus("La pantalla completa no está disponible en este navegador.", true);
+      } catch (error) {
+        showStatus(`No se pudo activar la pantalla completa: ${error.message}`, true);
+      }
+    }
+
+    function showStatus(message, isError = false) {
+      const status = document.getElementById("trial-status");
+      if (!status) return;
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+      status.classList.remove("hidden");
+    }
+
+    function previousTrial() {
+      if (activeTrial > 0) activeTrial -= 1;
+      else if (activeSection > 0) {
+        if (activeSection === 3) {
+          activeSection = 2;
+          activeTrial = trials[2].length - 1;
+          renderTrial();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        activeSection -= 1;
+        activeTrial = trials[activeSection].length - 1;
+      } else {
+        renderPartIntro(0);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      renderTrial();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextTrial() {
+      const button = document.getElementById("next-button");
+      if (button.disabled) return;
+      if (activeTrial < trials[activeSection].length - 1) {
+        activeTrial += 1;
+      } else if (activeSection === 2) {
+        renderPartIntro(1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      } else if (activeSection < 5) {
+        activeSection += 1;
+        activeTrial = 0;
+      } else {
+        renderCompletion();
+        return;
+      }
+      renderTrial();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderCompletion() {
+      activeSection = -2;
+      updateProgress();
+      app.innerHTML = `
+        <p class="eyebrow">Último paso</p>
+        <h2>Gracias por completar los ensayos</h2>
+        <div class="field">
+          <label for="final-comment">Comentario adicional (opcional)</label>
+          <input class="text-input" id="final-comment" maxlength="1000" placeholder="Puede dejar este campo en blanco.">
+        </div>
+        <div id="submit-status" class="status-message hidden" role="alert"></div>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="review-button">← Revisar respuestas</button>
+          <button type="button" class="button button-primary" id="submit-button">Enviar respuestas por correo</button>
+        </div>
+      `;
+      document.getElementById("review-button").addEventListener("click", () => {
+        activeSection = 5;
+        activeTrial = trials[5].length - 1;
+        renderTrial();
+      });
+      document.getElementById("submit-button").addEventListener("click", submitSurvey);
+    }
+
+    async function submitSurvey() {
+      if (submissionBusy) return;
+      const submitButton = document.getElementById("submit-button");
+      const status = document.getElementById("submit-status");
+      const comment = document.getElementById("final-comment").value.trim();
+      const incompleteAcr = [0, 3].some(sectionIndex => trials[sectionIndex].some(trial => {
+        const answer = answers.acr[trial.code] || {};
+        if (trial.part === 1) return !acrAttributes.every(attribute => Number.isInteger(answer[attribute.key]));
+        const required = ["naturalness", "stability", "quality"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        return required.some(key => !Number.isInteger(answer[key]));
+      }));
+      const incompleteDsis = [1, 4].some(sectionIndex => trials[sectionIndex].some(trial => {
+        const answer = answers.dsis[trial.code] || {};
+        if (trial.part === 1) return !Number.isInteger(answer.score);
+        const required = ["defects", "general"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        return required.some(key => !Number.isInteger(answer[key]));
+      }));
+      const incompletePc = [2, 5].some(sectionIndex => trials[sectionIndex].some(trial => {
+        const answer = answers.pc[trial.code] || {};
+        if (trial.part === 1) return !Number.isInteger(answer.score);
+        const required = ["naturalness", "stability", "quality"];
+        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
+        if (trial.phenomena.includes("color")) required.push("color");
+        return required.some(key => !Number.isInteger(answer[key]));
+      }));
+      const incomplete = incompleteAcr || incompleteDsis || incompletePc;
+      if (incomplete) {
+        status.textContent = "Faltan respuestas. Regrese a la evaluación y complete todos los ensayos.";
+        status.classList.remove("hidden");
+        status.classList.add("error");
+        return;
+      }
+      if (!DRIVE_ENDPOINT) {
+        status.textContent = "El envío por correo aún no está configurado. No se ha enviado ni guardado ninguna respuesta.";
+        status.classList.remove("hidden");
+        status.classList.add("error");
+        return;
+      }
+
+      setNetlifyField("final_comment", comment);
+      submissionBusy = true;
+      submitButton.disabled = true;
+      submitButton.textContent = "Enviando respuestas…";
+      status.classList.add("hidden");
+      try {
+        const fields = Object.fromEntries(Array.from(new FormData(form).entries())
+          .filter(([name]) => name !== "form-name" && name !== "bot-field" && !name.startsWith("ui_")));
+        const record = {
+          submitted_at: new Date().toISOString(),
+          modoEvaluacion: TEST_MODE ? "PRUEBA" : "NORMAL",
+          ...fields
+        };
+        await fetch(DRIVE_ENDPOINT, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(record)
+        });
+        renderThankYou();
+      } catch (error) {
+        submissionBusy = false;
+        submitButton.disabled = false;
+        submitButton.textContent = "Reintentar envío";
+        status.textContent = `No se pudo enviar la solicitud. Compruebe su conexión e inténtelo de nuevo. ${error.message}`;
+        status.classList.remove("hidden");
+        status.classList.add("error");
+      }
+    }
+
+    function renderThankYou() {
+      activeSection = -2;
+      progressLabel.textContent = "Evaluación enviada";
+      progressFill.style.width = "100%";
+      progressBar.setAttribute("aria-valuenow", "72");
+      app.innerHTML = `
+        <div class="thank-you">
+          <div class="thank-icon" aria-hidden="true">✓</div>
+          <p class="eyebrow">Registro completado</p>
+          <h2>Gracias por su participación</h2>
+          <p class="intro" style="margin-inline:auto">Se envió la solicitud al servidor para generar un CSV y remitirlo a <a href="mailto:patricio31998@gmail.com">patricio31998@gmail.com</a>. No se descargó ningún archivo en este dispositivo. La entrega depende de que el servicio esté configurado y autorizado.</p>
+        </div>
+      `;
+    }
+
+    form.addEventListener("submit", event => event.preventDefault());
+    renderWelcome();
+  </script>
+</body>
+</html>
