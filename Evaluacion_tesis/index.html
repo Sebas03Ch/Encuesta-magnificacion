@@ -213,23 +213,30 @@
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
       align-items: start;
-      grid-auto-flow: row dense;
       gap: 22px;
       margin-top: 20px;
     }
-    .trial-layout > .trial-rating-heading {
-      grid-column: 1 / -1;
-      margin: 0;
-    }
-    .trial-layout > .video-panel {
+    .trial-layout > .video-column {
       grid-column: 1;
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
     }
-    .trial-layout > .rating-section {
-      grid-column: auto;
-      grid-row: auto;
+    .trial-layout > .rating-column {
+      grid-column: 2;
+      min-width: 0;
+    }
+    .rating-column > .trial-rating-heading {
+      margin: 0 0 16px;
+    }
+    .rating-column > .rating-section {
       margin-top: 0;
     }
-    .trial-layout > .sync-row { grid-column: 1; margin-top: 0; }
+    .rating-column > .rating-section + .rating-section { margin-top: 19px; }
     .video-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
     .video-label {
       display: flex;
@@ -329,10 +336,10 @@
       main { padding-block: 20px 34px; }
       .card { border-radius: 14px; }
       .trial-layout { grid-template-columns: 1fr; gap: 14px; }
-      .trial-layout > .video-panel, .trial-layout > .rating-section, .trial-layout > .sync-row {
+      .trial-layout > .video-column, .trial-layout > .rating-column {
         grid-column: 1;
-        grid-row: auto;
       }
+      .trial-layout > .video-column { position: static; }
       .rating-button { min-height: 53px; }
       .actions { align-items: stretch; }
       .actions .button { flex: 1; padding-inline: 10px; }
@@ -717,32 +724,40 @@
               ? trial.phenomena.includes("color")
               : true);
           return `
+            <div class="video-column">
+              ${videoPanel(trial.processed, "Video procesado", "main", trial)}
+            </div>
+            <div class="rating-column">
             <div class="trial-rating-heading">
               <h3>Valore el video procesado</h3>
               <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
             </div>
-            ${videoPanel(trial.processed, "Video procesado", "main", trial)}
             ${attributes.map(attribute => `
               <section class="rating-section" data-attribute-key="${attribute.key}">
                 <span class="rating-label">${attribute.label}</span>
                 <p class="step-description">${attribute.explanation}</p>
                 ${ratingButtons(acrScale, saved[attribute.key], null)}
               </section>
-            `).join("")}`;
+            `).join("")}
+            </div>`;
         }
         return `
-          <div class="trial-rating-heading">
-            <h3>Valore el video procesado</h3>
-            <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
+          <div class="video-column">
+            ${videoPanel(trial.processed, "Video procesado", "main", trial)}
           </div>
-          ${videoPanel(trial.processed, "Video procesado", "main", trial)}
-          ${acrAttributes.map(attribute => `
-            <section class="rating-section" data-attribute-key="${attribute.key}">
-              <span class="rating-label">${attribute.label}</span>
-              <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue con facilidad el movimiento que el video intenta resaltar?" : attribute.key === "naturalness" ? "¿La imagen parece natural, sin parpadeos, bordes dobles o deformaciones que distraigan?" : "¿El movimiento se ve fluido y constante, sin cambios bruscos o parpadeos?"}</p>
-              ${ratingButtons(acrScale, saved[attribute.key], null)}
-            </section>
-          `).join("")}`;
+          <div class="rating-column">
+            <div class="trial-rating-heading">
+              <h3>Valore el video procesado</h3>
+              <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
+            </div>
+            ${acrAttributes.map(attribute => `
+              <section class="rating-section" data-attribute-key="${attribute.key}">
+                <span class="rating-label">${attribute.label}</span>
+                <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue con facilidad el movimiento que el video intenta resaltar?" : attribute.key === "naturalness" ? "¿La imagen parece natural, sin parpadeos, bordes dobles o deformaciones que distraigan?" : "¿El movimiento se ve fluido y constante, sin cambios bruscos o parpadeos?"}</p>
+                ${ratingButtons(acrScale, saved[attribute.key], null)}
+              </section>
+            `).join("")}
+          </div>`;
       }
       if (method === 1) {
         if (sectionIndex === 4) {
@@ -757,29 +772,37 @@
               ? trial.phenomena.includes("color")
               : true);
           return `
-            <div class="trial-rating-heading">
-              <h3>Califique las alteraciones visuales</h3>
+            <div class="video-column">
+              ${videoPanel(trial.original, "Primero · video original", "main", trial)}
+              ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
             </div>
-            ${videoPanel(trial.original, "Primero · video original", "main", trial)}
-            ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
+            <div class="rating-column">
+              <div class="trial-rating-heading">
+                <h3>Califique las alteraciones visuales</h3>
+              </div>
             ${attributes.map(attribute => `
               <section class="rating-section" data-attribute-key="${attribute.key}">
                 <span class="rating-label">${attribute.label}</span>
                 <p class="step-description">${attribute.explanation}</p>
                 ${ratingButtons(dsisScale, saved[attribute.key], null)}
               </section>
-            `).join("")}`;
+            `).join("")}
+            </div>`;
         }
         return `
-          <div class="trial-rating-heading">
-            <h3>Califique las alteraciones visuales</h3>
-            <p class="step-description">Valore los problemas visuales no deseados, como parpadeos, bordes dobles o deformaciones. No considere como problema el movimiento que el video intenta resaltar. Una puntuación alta significa que estos problemas son imperceptibles o no molestan.</p>
+          <div class="video-column">
+            ${videoPanel(trial.original, "Primero · video original", "main", trial)}
+            ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
           </div>
-          ${videoPanel(trial.original, "Primero · video original", "main", trial)}
-          ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
-          <section class="rating-section">
-            ${ratingButtons(dsisScale, saved.score, null)}
-          </section>`;
+          <div class="rating-column">
+            <div class="trial-rating-heading">
+              <h3>Califique las alteraciones visuales</h3>
+              <p class="step-description">Valore los problemas visuales no deseados, como parpadeos, bordes dobles o deformaciones. No considere como problema el movimiento que el video intenta resaltar. Una puntuación alta significa que estos problemas son imperceptibles o no molestan.</p>
+            </div>
+            <section class="rating-section">
+              ${ratingButtons(dsisScale, saved.score, null)}
+            </section>
+          </div>`;
       }
       if (sectionIndex === 5) {
         const attributes = [
@@ -794,35 +817,43 @@
             ? trial.phenomena.includes("color")
             : true);
         return `
-          <div class="trial-rating-heading">
-          <h3>Compare los dos resultados</h3>
-          </div>
-          ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
-          ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
-          <div class="sync-row">
+          <div class="video-column">
+            ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
+            ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
+            <div class="sync-row">
             <button type="button" class="button button-secondary sync-button" id="sync-button">▶ Reproducir ambos resultados</button>
+            </div>
           </div>
+          <div class="rating-column">
+            <div class="trial-rating-heading">
+            <h3>Compare los dos resultados</h3>
+            </div>
           ${attributes.map(attribute => `
             <section class="rating-section" data-attribute-key="${attribute.key}">
               <span class="rating-label">${attribute.label}</span>
               <p class="step-description">${attribute.explanation}</p>
               ${ratingButtons(pcScale, saved[attribute.key], null, true)}
             </section>
-          `).join("")}`;
+          `).join("")}
+          </div>`;
       }
       return `
-        <div class="trial-rating-heading">
-          <h3>Compare los dos resultados</h3>
-          <p class="step-description">Ambos corresponden al mismo video original. Indique si el segundo (B) se ve peor o mejor que el primero (A), considerando qué tan claro, natural y estable parece. No hay una opción correcta.</p>
+        <div class="video-column">
+          ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
+          ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
+          <div class="sync-row">
+            <button type="button" class="button button-secondary sync-button" id="sync-button">▶ Reproducir ambos resultados</button>
+          </div>
         </div>
-        ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
-        ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
-        <div class="sync-row">
-          <button type="button" class="button button-secondary sync-button" id="sync-button">▶ Reproducir ambos resultados</button>
-        </div>
-        <section class="rating-section">
-          ${ratingButtons(pcScale, saved.score, null, true)}
-        </section>`;
+        <div class="rating-column">
+          <div class="trial-rating-heading">
+            <h3>Compare los dos resultados</h3>
+            <p class="step-description">Ambos corresponden al mismo video original. Indique si el segundo (B) se ve peor o mejor que el primero (A), considerando qué tan claro, natural y estable parece. No hay una opción correcta.</p>
+          </div>
+          <section class="rating-section">
+            ${ratingButtons(pcScale, saved.score, null, true)}
+          </section>
+        </div>`;
     }
 
     function getSavedAnswer(sectionIndex, trial) {
