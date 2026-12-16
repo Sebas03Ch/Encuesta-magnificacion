@@ -209,6 +209,26 @@
       font-weight: 650;
     }
     .step-description { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    .trial-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      align-items: start;
+      gap: 22px;
+      margin-top: 20px;
+    }
+    .trial-layout .video-grid {
+      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 0;
+    }
+    .trial-layout > .rating-section {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin-top: 0;
+    }
+    .trial-layout > .sync-row { grid-column: 1; }
     .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
     .video-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
     .video-label {
@@ -248,7 +268,7 @@
     .rating-section + .rating-section { margin-top: 19px; }
     .rating-label { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 700; }
     .rating-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; }
-    .rating-options.scale-seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .rating-options.scale-seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .rating-button {
       min-height: 56px;
       padding: 8px 6px;
@@ -299,7 +319,7 @@
       white-space: nowrap;
       border: 0;
     }
-    @media (max-width: 640px) {
+    @media (max-width: 760px) {
       .header-inner, main, .footer-inner { width: min(100% - 24px, 1040px); }
       .header-inner { min-height: 68px; }
       .brand-mark { width: 36px; height: 36px; }
@@ -309,7 +329,11 @@
       main { padding-block: 20px 34px; }
       .card { border-radius: 14px; }
       .video-grid { grid-template-columns: 1fr; }
-      .rating-options.scale-seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .trial-layout { grid-template-columns: 1fr; gap: 14px; }
+      .trial-layout .video-grid, .trial-layout > .rating-section, .trial-layout > .sync-row {
+        grid-column: 1;
+        grid-row: auto;
+      }
       .rating-button { min-height: 53px; }
       .actions { align-items: stretch; }
       .actions .button { flex: 1; padding-inline: 10px; }
@@ -398,7 +422,7 @@
     const pairDefinitions = [[0, 1], [0, 2], [1, 2]];
     const acrAttributes = [
       { key: "clarity", label: "Claridad del movimiento magnificado" },
-      { key: "naturalness", label: "Naturalidad visual (ausencia de artefactos)" },
+      { key: "naturalness", label: "Naturalidad visual (sin problemas no deseados)" },
       { key: "stability", label: "Estabilidad temporal" }
     ];
     const acrScale = [
@@ -606,7 +630,7 @@
           <strong>Antes de comenzar</strong>
           <p>La participación es voluntaria y las respuestas se utilizarán con fines académicos. Se registrará un identificador anónimo, sin solicitar datos personales. Puede abandonar la evaluación antes de enviarla.</p>
           <p>La evaluación comprende las dos partes de magnificación. Se recomienda usar un lugar tranquilo, orientación horizontal y pantalla completa. Observe cada video completo.</p>
-          <p><strong>¿Qué significa “artefacto”?</strong> Es un defecto visual añadido al procesar el video, por ejemplo, un contorno duplicado, parpadeo, borrosidad o una deformación que no estaba en la escena. El movimiento resaltado a propósito no es un defecto.</p>
+          <p><strong>¿Qué cambios debe distinguir de los problemas visuales?</strong> Algunos videos resaltan movimientos o variaciones de brillo y color de forma intencional. Evalúe esos cambios por separado de problemas no deseados, como parpadeos, bordes dobles, manchas o deformaciones.</p>
           <p><strong>¿Qué debe observar?</strong> Si el movimiento se distingue con claridad, si el video parece natural y si se ve estable y fluido. No necesita conocer los nombres de los métodos ni saber cómo funcionan.</p>
         </div>
         <div class="field">
@@ -685,9 +709,9 @@
           const attributes = [
             { key: "luminosity", label: "Visualización de los cambios de luminosidad", explanation: "Observe si los cambios de brillo, es decir, las zonas que se vuelven ligeramente más claras u oscuras, pueden distinguirse con facilidad." },
             { key: "color", label: "Visualización de los cambios de color", explanation: "Observe si las pequeñas variaciones de color pueden distinguirse claramente en las zonas donde ocurren." },
-            { key: "naturalness", label: "Naturalidad de los cambios visuales", explanation: "Observe si los cambios de brillo y color se presentan de manera natural, sin parecer exagerados o artificiales." },
+            { key: "naturalness", label: "Naturalidad de los cambios visuales", explanation: "Observe si los cambios de brillo y color parecen propios de la escena, y no demasiado fuertes o fuera de lugar." },
             { key: "stability", label: "Estabilidad visual", explanation: "Observe si el video se mantiene estable, sin parpadeos no deseados, cambios bruscos de brillo o variaciones de color que dificulten la observación." },
-            { key: "quality", label: "Calidad visual general", explanation: "Considere la claridad de los cambios observados, la naturalidad de los colores, el brillo y la presencia de posibles defectos visuales." }
+            { key: "quality", label: "Calidad visual general", explanation: "Considere la claridad de los cambios, si el video parece natural y estable, y si hay problemas visuales que distraigan." }
           ].filter(attribute => attribute.key === "luminosity"
             ? trial.phenomena.includes("luminosity")
             : attribute.key === "color"
@@ -715,7 +739,7 @@
             ${acrAttributes.map(attribute => `
               <div class="rating-section" data-attribute-key="${attribute.key}">
                 <span class="rating-label">${attribute.label}</span>
-                <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue el movimiento que se quiso resaltar?" : attribute.key === "naturalness" ? "¿Parece un video natural, sin contornos dobles, parpadeos o deformaciones extrañas?" : "¿Se ve fluido y constante, sin cambios bruscos ni parpadeo?"}</p>
+                <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue con facilidad el movimiento que el video intenta resaltar?" : attribute.key === "naturalness" ? "¿La imagen parece natural, sin parpadeos, bordes dobles o deformaciones que distraigan?" : "¿El movimiento se ve fluido y constante, sin cambios bruscos o parpadeos?"}</p>
                 ${ratingButtons(acrScale, saved[attribute.key], null)}
               </div>
             `).join("")}
@@ -726,8 +750,8 @@
           const attributes = [
             { key: "luminosity", label: "Alteraciones no deseadas de luminosidad", explanation: "Observe si aparecen zonas demasiado claras u oscuras, cambios bruscos de brillo o parpadeos que no corresponden al fenómeno que se desea observar." },
             { key: "color", label: "Alteraciones no deseadas de color", explanation: "Observe si aparecen colores extraños, manchas de color o cambios de tonalidad en zonas donde no deberían producirse." },
-            { key: "defects", label: "Defectos visuales", explanation: "Observe si aparecen manchas, ruido, bordes extraños, parpadeos u otros defectos que dificulten la visualización." },
-            { key: "general", label: "Deterioro visual general", explanation: "Considere únicamente los cambios que perjudican la calidad del video, sin penalizar los cambios de luminosidad o color que se desean hacer visibles." }
+            { key: "defects", label: "Problemas visibles en la imagen", explanation: "Observe si aparecen manchas, ruido, bordes extraños, parpadeos u otros cambios no deseados que dificulten ver el video." },
+            { key: "general", label: "Deterioro visual general", explanation: "Considere solo los cambios que empeoran la imagen. No penalice el brillo o color que el video intenta hacer visible." }
           ].filter(attribute => attribute.key === "luminosity"
             ? trial.phenomena.includes("luminosity")
             : attribute.key === "color"
@@ -756,7 +780,7 @@
           </div>
           <section class="rating-section">
             <h3>Califique las alteraciones visuales</h3>
-            <p class="step-description">“Artefactos” son defectos añadidos, como parpadeo, bordes dobles o deformaciones. No cuente como defecto el movimiento que se quiso resaltar. Una puntuación alta significa que los defectos molestan poco o nada.</p>
+            <p class="step-description">Valore los problemas visuales no deseados, como parpadeos, bordes dobles o deformaciones. No considere como problema el movimiento que el video intenta resaltar. Una puntuación alta significa que estos problemas son imperceptibles o no molestan.</p>
             ${ratingButtons(dsisScale, saved.score, null)}
           </section>`;
       }
@@ -764,9 +788,9 @@
         const attributes = [
           { key: "luminosity", label: "Comparación de luminosidad", explanation: "Compare ambos videos e identifique en cuál se distinguen con mayor claridad los cambios de brillo." },
           { key: "color", label: "Comparación de color", explanation: "Compare ambos videos e identifique en cuál se distinguen mejor las pequeñas variaciones de color." },
-          { key: "naturalness", label: "Naturalidad visual", explanation: "Seleccione el video cuyos cambios de brillo y color se observan de manera menos artificial o exagerada." },
+          { key: "naturalness", label: "Naturalidad visual", explanation: "Seleccione el video cuyos cambios de brillo y color parecen propios de la escena, y no demasiado fuertes o fuera de lugar." },
           { key: "stability", label: "Estabilidad visual", explanation: "Seleccione el video que presenta menos parpadeos no deseados, cambios bruscos de brillo o alteraciones de color." },
-          { key: "quality", label: "Preferencia general", explanation: "Considere la facilidad para observar los cambios, la naturalidad de los colores, la estabilidad del video y la ausencia de defectos visuales." }
+          { key: "quality", label: "Preferencia general", explanation: "Considere la facilidad para observar los cambios, la naturalidad de los colores, la estabilidad y si hay problemas visuales que distraigan." }
         ].filter(attribute => attribute.key === "luminosity"
           ? trial.phenomena.includes("luminosity")
           : attribute.key === "color"
@@ -858,7 +882,7 @@
       const saved = getSavedAnswer(activeSection, trial);
       const descriptions = [
         "Observe el video completo. Valore si el movimiento resaltado se distingue, si la imagen parece natural y si se ve fluida.",
-        "Observe primero el original y luego el video con el movimiento resaltado. Juzgue los defectos añadidos, no el movimiento resaltado a propósito.",
+        "Observe primero el original y luego el video con el movimiento resaltado. Valore los problemas visuales no deseados, sin confundirlos con el movimiento que se busca hacer visible.",
         "Compare dos resultados del mismo video. Indique si B se ve peor o mejor que A; los nombres de los métodos no importan.",
         "Observe el video completo y califique los pequeños cambios de luminosidad y color que puedan distinguirse.",
         "Observe primero el original y luego el video procesado. Califique las alteraciones no deseadas sin penalizar los cambios intencionales.",
@@ -881,7 +905,7 @@
           </div>
           <span class="step-count">Ensayo ${activeTrial + 1} de ${trials[activeSection].length}</span>
         </div>
-        ${makeTrialMarkup(activeSection, trial, saved)}
+        <div class="trial-layout">${makeTrialMarkup(activeSection, trial, saved)}</div>
         <div id="trial-status" class="status-message hidden" role="status"></div>
         <div class="actions">
           <button type="button" class="button button-secondary" id="back-button">← Anterior</button>
@@ -978,7 +1002,10 @@
             answers.pc[trial.code] = { ...(answers.pc[trial.code] || {}), [attributeKey]: value };
             setNetlifyField(`part2_${trial.code.replaceAll("-", "_")}_${attributeKey}`, value);
           }
-          renderTrial();
+          button.closest(".rating-options").querySelectorAll(".rating-button").forEach(option => {
+            option.setAttribute("aria-pressed", String(option === button));
+          });
+          updateNextButton();
         });
       });
 
