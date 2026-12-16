@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fa">
-  <meta name="description" content="Encuesta académica para la evaluación subjetiva de algoritmos de magnificación de movimiento en video.">
-  <title>Evaluación de magnificación de movimiento | Estudio académico</title>
+  <meta name="description" content="Encuesta sobre los cambios de movimiento y color que se distinguen en videos.">
+  <title>¿Qué cambios distingue en estos videos?</title>
   <style>
     :root {
       color-scheme: light;
@@ -41,26 +41,6 @@
     .header-inner, main, .footer-inner {
       width: min(100% - 32px, 1040px);
       margin-inline: auto;
-    }
-    .test-mode-button {
-      position: fixed;
-      right: 12px;
-      bottom: 12px;
-      z-index: 1000;
-      min-height: 34px;
-      padding: 6px 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      color: #35485a;
-      background: rgb(255 255 255 / 96%);
-      box-shadow: 0 6px 18px rgb(26 46 66 / 12%);
-      font-size: 12px;
-      font-weight: 800;
-    }
-    .test-mode-button.on {
-      border-color: #9a5b12;
-      color: #fff;
-      background: #9a5b12;
     }
     .header-inner {
       min-height: 76px;
@@ -158,6 +138,7 @@
       color: var(--ink);
       background: #fff;
     }
+    textarea.text-input { min-height: 100px; resize: vertical; }
     .text-input:focus, button:focus-visible, input:focus-visible {
       outline: 3px solid rgb(23 107 135 / 22%);
       outline-offset: 2px;
@@ -237,7 +218,17 @@
       margin-top: 0;
     }
     .rating-column > .rating-section + .rating-section { margin-top: 19px; }
+    .practice-preview {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafb;
+    }
     .video-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
+    .video-panel.is-locked video { display: none; }
+    .video-lock { padding: 18px 12px; color: #e8eef3; text-align: center; }
+    .video-lock button { margin-top: 10px; }
     .video-label {
       display: flex;
       justify-content: space-between;
@@ -350,13 +341,12 @@
   </style>
 </head>
 <body>
-  <button type="button" id="test-mode-button" class="test-mode-button" aria-pressed="true">Modo ON</button>
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">M</div>
         <div>
-          <p class="brand-title">Evaluación de magnificación de movimiento</p>
+          <p class="brand-title">¿Qué cambios distingue en estos videos?</p>
           <p class="brand-subtitle">Estudio académico · Evaluación subjetiva</p>
         </div>
       </div>
@@ -376,6 +366,7 @@
         <label>No completar: <input name="bot-field"></label>
       </p>
       <input type="hidden" name="participant_id" value="">
+      <input type="hidden" name="session_id" value="">
       <input type="hidden" name="consent" value="">
       <input type="hidden" name="final_comment" value="">
       <input type="hidden" name="modoEvaluacion" value="">
@@ -422,45 +413,102 @@
   <script>
     "use strict";
 
-    let TEST_MODE = true;
+    const TEST_MODE = true;
     const algorithms = ["EVM", "Phase-Based", "Riesz"];
     const DRIVE_ENDPOINT = "https://script.google.com/macros/s/AKfycbxeiBKy9K-iMmTv064A2CJK7BGNh4SSsaiUNuANrGb5Naa8i8qoJRnN8wj5aubWwapU/exec";
     const pairDefinitions = [[0, 1], [0, 2], [1, 2]];
     const acrAttributes = [
-      { key: "clarity", label: "Claridad del movimiento magnificado" },
-      { key: "naturalness", label: "Naturalidad visual (sin problemas no deseados)" },
-      { key: "stability", label: "Estabilidad temporal" }
+      { key: "clarity", label: "Claridad" },
+      { key: "naturalness", label: "Naturalidad" },
+      { key: "stability", label: "Estabilidad" }
     ];
     const acrScale = [
-      { value: 5, label: "Excelente" },
+      { value: 5, label: "Con mucha facilidad" },
+      { value: 4, label: "Con facilidad" },
+      { value: 3, label: "Con algo de dificultad" },
+      { value: 2, label: "Con mucha dificultad" },
+      { value: 1, label: "No lo distingo" }
+    ];
+    const naturalnessScale = [
+      { value: 5, label: "Muy natural" },
+      { value: 4, label: "Bastante natural" },
+      { value: 3, label: "Ni artificial ni natural" },
+      { value: 2, label: "Algo artificial" },
+      { value: 1, label: "Muy artificial" }
+    ];
+    const movementStabilityScale = [
+      { value: 5, label: "Continuo" },
+      { value: 4, label: "Casi continuo" },
+      { value: 3, label: "Algo entrecortado" },
+      { value: 2, label: "Bastante entrecortado" },
+      { value: 1, label: "Muy entrecortado" }
+    ];
+    const brightnessStabilityScale = [
+      { value: 5, label: "Se mantiene igual" },
+      { value: 4, label: "Cambia muy poco" },
+      { value: 3, label: "Cambia algo" },
+      { value: 2, label: "Cambia bastante" },
+      { value: 1, label: "Cambia mucho" }
+    ];
+    const imageStabilityScale = [
+      { value: 5, label: "Estable" },
+      { value: 4, label: "Casi estable" },
+      { value: 3, label: "Algo inestable" },
+      { value: 2, label: "Bastante inestable" },
+      { value: 1, label: "Muy inestable" }
+    ];
+    const qualityScale = [
+      { value: 5, label: "Muy buena" },
       { value: 4, label: "Buena" },
       { value: 3, label: "Regular" },
-      { value: 2, label: "Pobre" },
-      { value: 1, label: "Mala" }
+      { value: 2, label: "Mala" },
+      { value: 1, label: "Muy mala" }
     ];
     const dsisScale = [
-      { value: 5, label: "Imperceptibles" },
-      { value: 4, label: "Perceptibles, pero no molestas" },
-      { value: 3, label: "Ligeramente molestas" },
-      { value: 2, label: "Molestas" },
-      { value: 1, label: "Muy molestas" }
+      { value: 5, label: "No veo ningún defecto" },
+      { value: 4, label: "Lo veo, pero no me molesta" },
+      { value: 3, label: "Me molesta un poco" },
+      { value: 2, label: "Me molesta bastante" },
+      { value: 1, label: "Me molesta mucho" }
     ];
     const pcScale = [
-      { value: -3, label: "Mucho peor" },
-      { value: -2, label: "Peor" },
-      { value: -1, label: "Ligeramente peor" },
-      { value: 0, label: "Igual" },
-      { value: 1, label: "Ligeramente mejor" },
-      { value: 2, label: "Mejor" },
-      { value: 3, label: "Mucho mejor" }
+      { value: -3, label: "Prefiero claramente A" },
+      { value: -2, label: "Prefiero moderadamente A" },
+      { value: -1, label: "Prefiero un poco A" },
+      { value: 0, label: "Iguales para mí" },
+      { value: 1, label: "Prefiero un poco B" },
+      { value: 2, label: "Prefiero moderadamente B" },
+      { value: 3, label: "Prefiero claramente B" }
     ];
+    const part2QuestionLabels = {
+      3: {
+        brightness_stability: "Estabilidad del brillo",
+        color: "Claridad del cambio de color",
+        naturalness: "Naturalidad del color",
+        stability: "Estabilidad de la imagen",
+        quality: "Calidad general"
+      },
+      4: {
+        luminosity: "Brillo",
+        color: "Color",
+        defects: "Otros problemas",
+        general: "Deterioro general"
+      },
+      5: {
+        brightness_stability: "Brillo",
+        color: "Color",
+        naturalness: "Naturalidad",
+        stability: "Estabilidad",
+        quality: "Preferencia general"
+      }
+    };
     const progressSections = [
-      { type: "acr", part: 1, label: "Parte 1 · ACR · valoración individual" },
-      { type: "dsis", part: 1, label: "Parte 1 · DSIS · original y procesado" },
-      { type: "pc", part: 1, label: "Parte 1 · PC · comparación por pares" },
-      { type: "acr", part: 2, label: "Parte 2 · ACR · luminosidad y color" },
-      { type: "dsis", part: 2, label: "Parte 2 · DSIS · original y procesado" },
-      { type: "pc", part: 2, label: "Parte 2 · PC · comparación por pares" }
+      { type: "acr", part: 1, label: "Parte 1 de 2 · Movimiento · Un video" },
+      { type: "dsis", part: 1, label: "Parte 1 de 2 · Movimiento · Original y versión cambiada" },
+      { type: "pc", part: 1, label: "Parte 1 de 2 · Movimiento · Comparación A/B" },
+      { type: "acr", part: 2, label: "Parte 2 de 2 · Color · Un video" },
+      { type: "dsis", part: 2, label: "Parte 2 de 2 · Color · Original y versión cambiada" },
+      { type: "pc", part: 2, label: "Parte 2 de 2 · Color · Comparación A/B" }
     ];
 
     const vibrationScenes = [
@@ -485,6 +533,10 @@
     const trials = buildTrials();
     const answers = { acr: {}, dsis: {}, pc: {} };
     const watched = new Set();
+    const sessionId = window.crypto && typeof window.crypto.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let trialsConfigured = false;
     const app = document.getElementById("app");
     const form = document.getElementById("survey-form");
     const progressFill = document.getElementById("progress-fill");
@@ -496,19 +548,6 @@
     let consentGiven = false;
     let submissionBusy = false;
 
-    const testModeButton = document.getElementById("test-mode-button");
-    function updateTestModeButton() {
-      testModeButton.textContent = TEST_MODE ? "Modo ON" : "Modo OFF";
-      testModeButton.classList.toggle("on", TEST_MODE);
-      testModeButton.setAttribute("aria-pressed", String(TEST_MODE));
-      setNetlifyField("modoEvaluacion", TEST_MODE ? "PRUEBA" : "NORMAL");
-    }
-    testModeButton.addEventListener("click", () => {
-      TEST_MODE = !TEST_MODE;
-      updateTestModeButton();
-      if (typeof updateNextButton === "function") updateNextButton();
-    });
-    updateTestModeButton();
     setNetlifyField("modoEvaluacion", TEST_MODE ? "PRUEBA" : "NORMAL");
 
     function pad2(number) {
@@ -598,6 +637,59 @@
       field.value = String(value);
     }
 
+    function getResponseFieldName(sectionIndex, trial, questionKey) {
+      const method = sectionIndex % 3;
+      if (method === 0) {
+        const fieldCode = trial.processed.toLowerCase();
+        return trial.part === 1
+          ? `acr_${fieldCode}_${questionKey}`
+          : `part2_acr_${fieldCode}_${questionKey}`;
+      }
+      if (method === 1) {
+        return trial.part === 1
+          ? `dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}`
+          : `part2_dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}_${questionKey}`;
+      }
+      if (trial.part === 1) return trial.code.replaceAll("-", "_");
+      const pairCode = trial.code.replace(/^part2-pc-/, "").replaceAll("-", "_");
+      return `part2_pc_${pairCode}_${questionKey}`;
+    }
+
+    function registerPart2ResponseFields() {
+      [3, 4, 5].forEach(sectionIndex => {
+        trials[sectionIndex].forEach(trial => {
+          getQuestionMetadata(sectionIndex).forEach(({ key }) => {
+            setNetlifyField(getResponseFieldName(sectionIndex, trial, key), "");
+          });
+        });
+      });
+    }
+
+    function configureTrialsForParticipant() {
+      if (trialsConfigured) return;
+      let hash = 2166136261;
+      for (let index = 0; index < participantId.length; index += 1) {
+        hash ^= participantId.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+      }
+      if (hash & 1) {
+        trials[2].concat(trials[5]).forEach(trial => {
+          [trial.first, trial.second] = [trial.second, trial.first];
+          [trial.firstAlgorithm, trial.secondAlgorithm] = [trial.secondAlgorithm, trial.firstAlgorithm];
+        });
+      }
+      trials.forEach(sectionTrials => {
+        for (let index = sectionTrials.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [sectionTrials[index], sectionTrials[swapIndex]] = [sectionTrials[swapIndex], sectionTrials[index]];
+        }
+      });
+      trialsConfigured = true;
+      setNetlifyField("questionnaire_version", "2026-12-16");
+      setNetlifyField("pc_order_group", hash & 1 ? "B-A" : "A-B");
+      registerPart2ResponseFields();
+    }
+
     function escapeHTML(value) {
       return String(value).replace(/[&<>"']/g, character => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -622,34 +714,34 @@
       progressBar.setAttribute("aria-valuenow", String(current));
       progressLabel.textContent = activeSection < 0
         ? "Información inicial"
-        : `${progressSections[activeSection].label} · ${activeTrial + 1}/${trials[activeSection].length}`;
+        : `${progressSections[activeSection].label} · Comparación ${activeTrial + 1} de ${trials[activeSection].length}`;
     }
 
     function renderWelcome() {
       activeSection = -1;
       updateProgress();
       app.innerHTML = `
-        <p class="eyebrow">Protocolo de investigación · Video</p>
-        <h1>Evaluación subjetiva de la magnificación de movimiento</h1>
-        <p class="intro">Esta encuesta compara videos en los que se resaltan movimientos pequeños que normalmente casi no se notan, como una vibración leve o un pulso. No se trata de hacer zoom ni de agrandar la imagen. No hay respuestas correctas o incorrectas; responda según lo que usted perciba.</p>
+        <p class="eyebrow">Evaluación de videos</p>
+        <h1>¿Qué cambios distingue en estos videos?</h1>
+        <p class="intro">Verá videos cortos. En algunos puede notar que un objeto se mueve un poco. En otros puede cambiar ligeramente el color de una zona de la imagen. Queremos saber qué alcanza a ver usted. Puede responder aunque nunca haya trabajado con videos.</p>
+        <p class="intro">A veces verá un solo video. Otras veces verá el original y después una versión cambiada, o dos versiones llamadas A y B. Antes de cada video le diremos dónde mirar. Vea el video completo y marque la opción que mejor describa lo que vio. Puede volver a reproducirlo.</p>
         <div class="notice">
-          <strong>Antes de comenzar</strong>
-          <p>La participación es voluntaria y las respuestas se utilizarán con fines académicos. Se registrará un identificador anónimo, sin solicitar datos personales. Puede abandonar la evaluación antes de enviarla.</p>
-          <p>La evaluación comprende las dos partes de magnificación. Se recomienda usar un lugar tranquilo, orientación horizontal y pantalla completa. Observe cada video completo.</p>
-          <p><strong>¿Qué cambios debe distinguir de los problemas visuales?</strong> Algunos videos resaltan movimientos o variaciones de brillo y color de forma intencional. Evalúe esos cambios por separado de problemas no deseados, como parpadeos, bordes dobles, manchas o deformaciones.</p>
-          <p><strong>¿Qué debe observar?</strong> Si el movimiento se distingue con claridad, si el video parece natural y si se ve estable y fluido. No necesita conocer los nombres de los métodos ni saber cómo funcionan.</p>
+          <strong>Participación y controles</strong>
+          <p>Participar es voluntario. Usaremos sus respuestas para esta investigación académica. Escriba el código que le dio el equipo. Puede pedir una pausa o retirarse antes de enviar sus respuestas. Si un video se queda detenido o no aparece, avise a quien dirige la sesión.</p>
+          <p>Responsable del estudio: Sebastian, Joel. Contacto: <a href="mailto:patricio31998@gmail.com">patricio31998@gmail.com</a>.</p>
+          <p>Las respuestas las recibirá Sebastian y se conservarán durante 30 días. Duración estimada de la evaluación: 20 minutos.</p>
         </div>
         <div class="field">
-          <label for="participant-id">Identificador anónimo de participante</label>
-          <input class="text-input" id="participant-id" maxlength="40" autocomplete="off" required placeholder="Ej.: P-001" value="${escapeHTML(participantId)}">
+          <label for="participant-id">Código de participante</label>
+          <input class="text-input" id="participant-id" maxlength="40" autocomplete="off" required ${trialsConfigured ? "readonly" : ""} placeholder="Escriba el código entregado por el equipo" value="${escapeHTML(participantId)}">
         </div>
         <label class="consent-row">
           <input id="consent-check" type="checkbox" required ${consentGiven ? "checked" : ""}>
-          <span>He leído la información anterior y acepto participar voluntariamente en esta evaluación.</span>
+          <span>He leído la información y acepto participar en esta evaluación.</span>
         </label>
         <div class="actions">
           <span></span>
-          <button class="button button-primary" id="begin-button" type="button">Comenzar evaluación <span aria-hidden="true">→</span></button>
+          <button class="button button-primary" id="begin-button" type="button">Comenzar la práctica <span aria-hidden="true">→</span></button>
         </div>
       `;
       document.getElementById("begin-button").addEventListener("click", () => {
@@ -664,97 +756,141 @@
           return;
         }
         setNetlifyField("participant_id", participantId);
+        setNetlifyField("session_id", sessionId);
         setNetlifyField("consent", "Sí");
         consentGiven = true;
-        renderPartIntro(0);
+        configureTrialsForParticipant();
+        renderPractice();
       });
     }
 
-    function formatScore(value, label) {
-      const shown = value > 0 ? `+${value}` : String(value);
-      return `<strong>${shown}</strong>${escapeHTML(label)}`;
+    function renderPractice() {
+      activeSection = -1;
+      updateProgress();
+      app.innerHTML = `
+        <p class="eyebrow">Práctica guiada · sin puntuación</p>
+        <h2>Fíjese en el cambio y pruebe las respuestas</h2>
+        <div class="notice">
+          <p>En los videos de movimiento, mire el borde del objeto. En los videos de color, mire la zona indicada. El color puede cambiar un poco aunque la zona se vea igual de clara. Si la zona parece más clara o más oscura, cambió su brillo.</p>
+          <p>En una comparación A/B, ambas versiones muestran el mismo objeto. Puede elegir una opción y cambiarla antes de continuar.</p>
+        </div>
+        <section class="practice-preview" aria-label="Práctica de los botones de comparación">
+          <strong>Pruebe los botones A, B e «Iguales»</strong>
+          <p>Esta práctica no guarda respuestas y no incluye videos de ejemplo. Sirve para conocer las opciones; en la evaluación real verá cada video y podrá reproducirlo de nuevo.</p>
+          <div class="rating-options scale-seven" id="practice-options">
+            ${ratingButtons(pcScale, null, null, true)}
+          </div>
+        </section>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="practice-back">← Volver</button>
+          <button type="button" class="button button-primary" id="practice-next" disabled>Empezar la evaluación</button>
+        </div>
+      `;
+      const options = document.getElementById("practice-options");
+      options.querySelectorAll(".rating-button").forEach(button => {
+        button.addEventListener("click", () => {
+          options.querySelectorAll(".rating-button").forEach(option => {
+            option.setAttribute("aria-pressed", String(option === button));
+          });
+          document.getElementById("practice-next").disabled = false;
+        });
+      });
+      document.getElementById("practice-back").addEventListener("click", renderWelcome);
+      document.getElementById("practice-next").addEventListener("click", () => renderPartIntro(0));
+    }
+
+    function formatScore(value, label, showValue = true) {
+      const shown = String(value);
+      return `${showValue ? `<strong>${shown}</strong>` : ""}${escapeHTML(label)}`;
     }
 
     function ratingButtons(scale, currentValue, onSelect, seven = false) {
       return `<div class="rating-options${seven ? " scale-seven" : ""}">${scale.map(option => `
         <button type="button" class="rating-button" data-score="${option.value}" aria-pressed="${currentValue === option.value}">
-          ${formatScore(option.value, option.label)}
+          ${formatScore(option.value, option.label, !seven)}
         </button>
       `).join("")}</div>`;
     }
 
-    function videoPanel(code, label, slot, trial) {
+    function sceneTarget(trial) {
+      const targets = {
+        O01: "Mire los bordes de la barra y observe si cambia de posición de un lado a otro.",
+        O02: "Mire el borde superior del rectángulo y observe si cambia de altura.",
+        O03: "Mire la unión de la parte superior izquierda y observe si cambia de posición hacia los lados.",
+        O04: "Mire el borde de abajo de la cubierta negra, justo encima de la pieza metálica clara. Observe si cambia de altura.",
+        O05: "Mire el disco de la izquierda. Puede mirar también el disco de la derecha para comparar.",
+        O06: "Mire el centro de la figura ovalada.",
+        O07: "Mire la piel de ambas mejillas a lo largo del video.",
+        O08: "Mire la piel de ambas mejillas a lo largo del video."
+      };
+      return targets[trial.original];
+    }
+
+    function sceneInstruction(trial) {
+      return trial.part === 1
+        ? `Observe la zona indicada mientras se reproduce el video. El movimiento puede ser muy pequeño. Si le cuesta distinguirlo, esa también es una respuesta válida. ${sceneTarget(trial)}`
+        : `Observe la zona indicada a lo largo del video. Fíjese en su color y en si se mantiene igual de clara. Responda según lo que pueda distinguir. ${sceneTarget(trial)}`;
+    }
+
+    function videoPanel(code, label, slot, trial, locked = false) {
       const id = `video-${slot}`;
-      const safeCode = escapeHTML(code);
       const source = escapeHTML(getVideoSource(code, trial));
-      const sourceMarkup = source
+      const sourceMarkup = source && !locked
         ? `<source src="${source}" type="video/mp4">`
         : "";
       const watchStatus = TEST_MODE
         ? "Modo de prueba: reproducción opcional."
         : "Reproduzca el video hasta el final.";
+      const videoAttributes = locked
+        ? `data-pending-source="${source}"`
+        : `controls`;
       return `
-        <section class="video-panel" data-video-panel="${slot}" aria-label="${escapeHTML(label)}">
-          <div class="video-label"><span>${escapeHTML(label)}</span><span>${safeCode}</span></div>
-          <video id="${id}" controls playsinline preload="metadata" aria-label="${escapeHTML(label)} ${safeCode}">
+        <section class="video-panel${locked ? " is-locked" : ""}" data-video-panel="${slot}" aria-label="${escapeHTML(label)}">
+          <div class="video-label"><span>${escapeHTML(label)}</span></div>
+          <video id="${id}" ${videoAttributes} playsinline preload="metadata" aria-label="${escapeHTML(label)}">
             ${sourceMarkup}
             Su navegador no puede reproducir video HTML5.
           </video>
+          ${locked ? `<div class="video-lock" data-video-lock="${slot}">El video original debe terminar antes de mostrar esta versión.${TEST_MODE ? `<br><button type="button" class="button button-secondary" data-unlock-next="${slot}">Mostrar versión cambiada</button>` : ""}</div>` : ""}
           <div class="video-tools">
             <span data-watch-status="${slot}">${watchStatus}</span>
-            <button type="button" class="fullscreen-button" data-fullscreen="${id}" aria-label="Ver ${safeCode} en pantalla completa">⛶ Pantalla completa</button>
+            <button type="button" class="fullscreen-button" data-fullscreen="${id}" aria-label="Ver video en pantalla completa" ${locked ? "hidden" : ""}>⛶ Pantalla completa</button>
           </div>
-          <div class="video-error" role="status">No se pudo cargar ${safeCode}. Compruebe que exista ${source} en el despliegue.</div>
+          <div class="video-error" role="status">El video no se pudo reproducir. <button type="button" class="button button-secondary" data-reload-video="${id}">Volver a cargar</button> Si sigue igual, avise a quien dirige la sesión.</div>
         </section>`;
     }
 
     function makeTrialMarkup(sectionIndex, trial, saved) {
       const method = sectionIndex % 3;
       if (method === 0) {
-        if (sectionIndex === 3) {
-          const attributes = [
-            { key: "luminosity", label: "Visualización de los cambios de luminosidad", explanation: "Observe si los cambios de brillo, es decir, las zonas que se vuelven ligeramente más claras u oscuras, pueden distinguirse con facilidad." },
-            { key: "color", label: "Visualización de los cambios de color", explanation: "Observe si las pequeñas variaciones de color pueden distinguirse claramente en las zonas donde ocurren." },
-            { key: "naturalness", label: "Naturalidad de los cambios visuales", explanation: "Observe si los cambios de brillo y color parecen propios de la escena, y no demasiado fuertes o fuera de lugar." },
-            { key: "stability", label: "Estabilidad visual", explanation: "Observe si el video se mantiene estable, sin parpadeos no deseados, cambios bruscos de brillo o variaciones de color que dificulten la observación." },
-            { key: "quality", label: "Calidad visual general", explanation: "Considere la claridad de los cambios, si el video parece natural y estable, y si hay problemas visuales que distraigan." }
-          ].filter(attribute => attribute.key === "luminosity"
-            ? trial.phenomena.includes("luminosity")
-            : attribute.key === "color"
-              ? trial.phenomena.includes("color")
-              : true);
-          return `
-            <div class="video-column">
-              ${videoPanel(trial.processed, "Video procesado", "main", trial)}
-            </div>
-            <div class="rating-column">
-            <div class="trial-rating-heading">
-              <h3>Valore el video procesado</h3>
-              <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
-            </div>
-            ${attributes.map(attribute => `
-              <section class="rating-section" data-attribute-key="${attribute.key}">
-                <span class="rating-label">${attribute.label}</span>
-                <p class="step-description">${attribute.explanation}</p>
-                ${ratingButtons(acrScale, saved[attribute.key], null)}
-              </section>
-            `).join("")}
-            </div>`;
-        }
+        const attributes = sectionIndex === 3
+          ? [
+            { key: "brightness_stability", label: "Estabilidad del brillo", prompt: "Mientras mira esa zona, ¿qué tan constante se mantiene su brillo? Fíjese en si se aclara u oscurece.", scale: brightnessStabilityScale },
+            { key: "color", label: "Claridad del cambio de color", prompt: "¿Con qué facilidad distingue un cambio de color en la zona indicada?", scale: acrScale },
+            { key: "naturalness", label: "Naturalidad del color", prompt: "¿Qué tan naturales le parecen los colores de la zona indicada?", scale: naturalnessScale },
+            { key: "stability", label: "Estabilidad de la imagen", prompt: "¿Qué tan estable se ve la imagen de un instante al siguiente? Fíjese en si aparecen saltos o destellos repentinos.", scale: imageStabilityScale },
+            { key: "quality", label: "Calidad general", prompt: "En conjunto, ¿cómo calificaría la imagen para observar la zona indicada?", scale: qualityScale }
+          ]
+          : [
+            { key: "clarity", label: "Claridad", prompt: "¿Con qué facilidad distingue el movimiento en la zona indicada?", scale: acrScale },
+            { key: "naturalness", label: "Naturalidad", prompt: "Mientras observa el objeto, ¿qué tan natural le parece su movimiento?", scale: naturalnessScale },
+            { key: "stability", label: "Estabilidad", prompt: "¿Qué tan continuo se ve el movimiento de un instante al siguiente? Fíjese en si aparecen saltos inesperados.", scale: movementStabilityScale }
+          ];
         return `
           <div class="video-column">
-            ${videoPanel(trial.processed, "Video procesado", "main", trial)}
+            <p class="instruction-box">${sceneInstruction(trial)}</p>
+            ${videoPanel(trial.processed, "Video", "main", trial)}
           </div>
           <div class="rating-column">
             <div class="trial-rating-heading">
-              <h3>Valore el video procesado</h3>
-              <p class="step-description">Escala ACR: 5 Excelente · 4 Buena · 3 Regular · 2 Pobre · 1 Mala.</p>
+              <h3>${sectionIndex === 3 ? "Sobre el color de la zona" : "Qué se distingue en el movimiento"}</h3>
+              <p class="step-description">${sectionIndex === 3 ? "Mire el video completo. Fíjese en la zona indicada. Una parte de la imagen puede cambiar de color y, al mismo tiempo, mantenerse igual de clara. Responda cada fila por separado." : "Reproduzca el video y observe la zona indicada. Después responda las tres preguntas. Puede elegir una respuesta distinta en cada fila."}</p>
             </div>
-            ${acrAttributes.map(attribute => `
+            ${attributes.map((attribute, index) => `
               <section class="rating-section" data-attribute-key="${attribute.key}">
-                <span class="rating-label">${attribute.label}</span>
-                <p class="step-description">${attribute.key === "clarity" ? "¿Se distingue con facilidad el movimiento que el video intenta resaltar?" : attribute.key === "naturalness" ? "¿La imagen parece natural, sin parpadeos, bordes dobles o deformaciones que distraigan?" : "¿El movimiento se ve fluido y constante, sin cambios bruscos o parpadeos?"}</p>
-                ${ratingButtons(acrScale, saved[attribute.key], null)}
+                  <span class="rating-label">${index + 1}. ${attribute.label}</span>
+                <p class="step-description">${attribute.prompt}</p>
+                ${ratingButtons(attribute.scale, saved[attribute.key], null)}
               </section>
             `).join("")}
           </div>`;
@@ -762,10 +898,10 @@
       if (method === 1) {
         if (sectionIndex === 4) {
           const attributes = [
-            { key: "luminosity", label: "Alteraciones no deseadas de luminosidad", explanation: "Observe si aparecen zonas demasiado claras u oscuras, cambios bruscos de brillo o parpadeos que no corresponden al fenómeno que se desea observar." },
-            { key: "color", label: "Alteraciones no deseadas de color", explanation: "Observe si aparecen colores extraños, manchas de color o cambios de tonalidad en zonas donde no deberían producirse." },
-            { key: "defects", label: "Problemas visibles en la imagen", explanation: "Observe si aparecen manchas, ruido, bordes extraños, parpadeos u otros cambios no deseados que dificulten ver el video." },
-            { key: "general", label: "Deterioro visual general", explanation: "Considere solo los cambios que empeoran la imagen. No penalice el brillo o color que el video intenta hacer visible." }
+            { key: "luminosity", label: "1. Brillo", prompt: "¿Cuánto le molestan las zonas que se aclaran u oscurecen de forma inesperada en la versión cambiada?" },
+            { key: "color", label: "2. Color", prompt: "¿Cuánto le molestan las manchas de color o los tonos extraños que aparecen en la versión cambiada?" },
+            { key: "defects", label: "3. Otros problemas", prompt: "¿Cuánto le molestan otros problemas nuevos, como puntos que aparecen y desaparecen o bordes dobles?" },
+            { key: "general", label: "4. Deterioro general", prompt: "En conjunto, ¿cuánto le molestan los problemas de la versión cambiada al compararla con el original?" }
           ].filter(attribute => attribute.key === "luminosity"
             ? trial.phenomena.includes("luminosity")
             : attribute.key === "color"
@@ -773,17 +909,18 @@
               : true);
           return `
             <div class="video-column">
+              <p class="instruction-box">Vea primero el original y después la versión cambiada. La zona indicada puede mostrar el color con más intensidad. Valore las alteraciones que le dificulten mirar el video. ${sceneTarget(trial)}</p>
               ${videoPanel(trial.original, "Primero · video original", "main", trial)}
-              ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
+              ${videoPanel(trial.processed, "Segundo · versión cambiada", "second", trial, true)}
             </div>
             <div class="rating-column">
               <div class="trial-rating-heading">
-                <h3>Califique las alteraciones visuales</h3>
+                <h3>Qué molesta al mirar</h3>
               </div>
             ${attributes.map(attribute => `
               <section class="rating-section" data-attribute-key="${attribute.key}">
                 <span class="rating-label">${attribute.label}</span>
-                <p class="step-description">${attribute.explanation}</p>
+                <p class="step-description">${attribute.prompt}</p>
                 ${ratingButtons(dsisScale, saved[attribute.key], null)}
               </section>
             `).join("")}
@@ -791,13 +928,14 @@
         }
         return `
           <div class="video-column">
+            <p class="instruction-box">Vea primero el original y después la versión cambiada. Es normal que el movimiento se vea más. Fíjese en si aparece algo que estorba al mirar, como un borde doble o un salto de la imagen. ${sceneTarget(trial)}</p>
             ${videoPanel(trial.original, "Primero · video original", "main", trial)}
-            ${videoPanel(trial.processed, "Segundo · video procesado", "second", trial)}
+            ${videoPanel(trial.processed, "Segundo · versión cambiada", "second", trial, true)}
           </div>
           <div class="rating-column">
             <div class="trial-rating-heading">
-              <h3>Califique las alteraciones visuales</h3>
-              <p class="step-description">Valore los problemas visuales no deseados, como parpadeos, bordes dobles o deformaciones. No considere como problema el movimiento que el video intenta resaltar. Una puntuación alta significa que estos problemas son imperceptibles o no molestan.</p>
+              <h3>4. Molestia general</h3>
+              <p class="step-description">En comparación con el original, ¿cuánto le molestan los problemas que aparecen en la versión cambiada?</p>
             </div>
             <section class="rating-section">
               ${ratingButtons(dsisScale, saved.score, null)}
@@ -806,18 +944,19 @@
       }
       if (sectionIndex === 5) {
         const attributes = [
-          { key: "luminosity", label: "Comparación de luminosidad", explanation: "Compare ambos videos e identifique en cuál se distinguen con mayor claridad los cambios de brillo." },
-          { key: "color", label: "Comparación de color", explanation: "Compare ambos videos e identifique en cuál se distinguen mejor las pequeñas variaciones de color." },
-          { key: "naturalness", label: "Naturalidad visual", explanation: "Seleccione el video cuyos cambios de brillo y color parecen propios de la escena, y no demasiado fuertes o fuera de lugar." },
-          { key: "stability", label: "Estabilidad visual", explanation: "Seleccione el video que presenta menos parpadeos no deseados, cambios bruscos de brillo o alteraciones de color." },
-          { key: "quality", label: "Preferencia general", explanation: "Considere la facilidad para observar los cambios, la naturalidad de los colores, la estabilidad y si hay problemas visuales que distraigan." }
-        ].filter(attribute => attribute.key === "luminosity"
+          { key: "brightness_stability", label: "1. Brillo", prompt: "¿En cuál se mantiene más constante el brillo de la zona indicada?" },
+          { key: "color", label: "2. Color", prompt: "¿En cuál distingue con más facilidad el cambio de color?" },
+          { key: "naturalness", label: "3. Naturalidad", prompt: "¿En cuál le parecen más naturales los colores?" },
+          { key: "stability", label: "4. Estabilidad", prompt: "¿En cuál se ve la imagen más estable a lo largo del video?" },
+          { key: "quality", label: "5. Preferencia general", prompt: "En conjunto, ¿qué versión prefiere para observar el color de la zona indicada?" }
+        ].filter(attribute => attribute.key === "brightness_stability"
           ? trial.phenomena.includes("luminosity")
           : attribute.key === "color"
             ? trial.phenomena.includes("color")
             : true);
         return `
           <div class="video-column">
+            <p class="instruction-box">Compare A y B en la misma zona. En cada fila elija la versión que le parezca mejor para ese aspecto y cuánto la prefiere. Si le parecen iguales en ese aspecto, marque «Iguales para mí». ${sceneTarget(trial)}</p>
             ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
             ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
             <div class="sync-row">
@@ -826,12 +965,12 @@
           </div>
           <div class="rating-column">
             <div class="trial-rating-heading">
-            <h3>Compare los dos resultados</h3>
+              <h3>Qué versión prefiere</h3>
             </div>
           ${attributes.map(attribute => `
             <section class="rating-section" data-attribute-key="${attribute.key}">
               <span class="rating-label">${attribute.label}</span>
-              <p class="step-description">${attribute.explanation}</p>
+              <p class="step-description">${attribute.prompt}</p>
               ${ratingButtons(pcScale, saved[attribute.key], null, true)}
             </section>
           `).join("")}
@@ -839,6 +978,7 @@
       }
       return `
         <div class="video-column">
+          <p class="instruction-box">Vea A y B. Ambas muestran el mismo objeto. Para decidir, tenga en cuenta si puede seguir el movimiento y si el objeto conserva un aspecto natural. ${sceneTarget(trial)}</p>
           ${videoPanel(trial.first, "Primer resultado (A)", "main", trial)}
           ${videoPanel(trial.second, "Segundo resultado (B)", "second", trial)}
           <div class="sync-row">
@@ -847,8 +987,8 @@
         </div>
         <div class="rating-column">
           <div class="trial-rating-heading">
-            <h3>Compare los dos resultados</h3>
-            <p class="step-description">Ambos corresponden al mismo video original. Indique si el segundo (B) se ve peor o mejor que el primero (A), considerando qué tan claro, natural y estable parece. No hay una opción correcta.</p>
+            <h3>5. Preferencia general</h3>
+            <p class="step-description">¿Qué versión prefiere para observar el movimiento de este objeto?</p>
           </div>
           <section class="rating-section">
             ${ratingButtons(pcScale, saved.score, null, true)}
@@ -866,24 +1006,25 @@
       activeTrial = 0;
       updateProgress();
       app.innerHTML = part === 0 ? `
-        <p class="eyebrow">Parte 1</p>
-        <h2>Parte 1: Evaluación de movimientos y vibraciones sutiles</h2>
-        <p class="intro">Evalúe los videos sintéticos y naturales correspondientes a movimientos y vibraciones sutiles mediante ACR, DSIS y PC.</p>
+        <p class="eyebrow">Parte 1 de 2 · Movimiento</p>
+        <h2>Parte 1: Movimiento</h2>
+        <p class="intro">En esta parte observará movimientos pequeños, como una vibración leve. A veces verá un video, otras veces el original y una versión cambiada, o dos versiones para comparar.</p>
         <div class="notice">
           <strong>Antes de comenzar</strong>
-          <p>Observe o reproduzca voluntariamente los videos. En modo de prueba puede continuar sin esperar su reproducción; en modo normal deben observarse hasta el final.</p>
+          <p>Observe la zona indicada en cada video. En las comparaciones, la zona será la misma. Puede volver a reproducir el video cuando lo necesite.</p>
         </div>
         <div class="actions">
           <button type="button" class="button button-secondary" id="part-back">← Anterior</button>
           <button type="button" class="button button-primary" id="part-next">Comenzar Parte 1 →</button>
         </div>
       ` : `
-        <p class="eyebrow">Parte 2</p>
-        <h2>Parte 2: Evaluación de la magnificación de luminosidad y color</h2>
-        <p class="intro">Evalúe los videos sintéticos y naturales mediante ACR, DSIS y PC. Las preguntas sobre luminosidad o color se omitirán cuando el fenómeno no esté presente en la secuencia.</p>
+        <p class="eyebrow">Parte 2 de 2 · Color</p>
+        <h2>Parte 2: Color</h2>
+        <p class="intro">En esta parte observará cambios leves de color y se fijará en si la zona también se aclara u oscurece.</p>
         <div class="notice">
           <strong>Antes de comenzar</strong>
-          <p>Considere únicamente los cambios de brillo y color pertinentes. No penalice automáticamente la magnificación intencional ni califique un fenómeno que no aparece.</p>
+          <p>Terminó la parte de movimiento. Puede descansar un momento. En la siguiente parte observará cambios de color; puede pedir una pausa antes de empezar.</p>
+          <p>El color puede cambiar aunque la zona se mantenga igual de clara. Responda según lo que pueda distinguir en cada video.</p>
         </div>
         <div class="actions">
           <button type="button" class="button button-secondary" id="part-back">← Anterior</button>
@@ -907,20 +1048,20 @@
       const trial = trials[activeSection][activeTrial];
       const saved = getSavedAnswer(activeSection, trial);
       const descriptions = [
-        "Observe el video completo. Valore si el movimiento resaltado se distingue, si la imagen parece natural y si se ve fluida.",
-        "Observe primero el original y luego el video con el movimiento resaltado. Valore los problemas visuales no deseados, sin confundirlos con el movimiento que se busca hacer visible.",
-        "Compare dos resultados del mismo video. Indique si B se ve peor o mejor que A; los nombres de los métodos no importan.",
-        "Observe el video completo y califique los pequeños cambios de luminosidad y color que puedan distinguirse.",
-        "Observe primero el original y luego el video procesado. Califique las alteraciones no deseadas sin penalizar los cambios intencionales.",
-        "Compare dos resultados del mismo video. Indique cuál permite observar mejor los cambios aplicables y cuál presenta mejor calidad visual."
+        "Reproduzca el video y observe la zona indicada. Después responda cada pregunta.",
+        "Vea primero el original y después la versión cambiada.",
+        "Vea las dos versiones del mismo objeto y elija cuánto prefiere una sobre la otra.",
+        "Mire el video completo. Fíjese en la zona indicada y responda cada fila por separado.",
+        "Vea primero el original y después la versión cambiada. Valore las alteraciones que le dificulten mirar.",
+        "Compare A y B en la misma zona. En cada fila elija la versión que le parezca mejor para ese aspecto."
       ];
       const titles = [
-        "Valoración individual",
-        "Original y procesado",
-        "Comparación por pares",
-        "Valoración individual",
-        "Original y procesado",
-        "Comparación por pares"
+        "Qué se distingue",
+        "Qué molesta",
+        "Cuál prefiere",
+        "Qué distingue del color",
+        "Qué molesta",
+        "Qué versión prefiere"
       ];
       app.innerHTML = `
         <div class="step-top">
@@ -929,7 +1070,7 @@
             <h2>${titles[activeSection]}</h2>
             <p class="step-description">${descriptions[activeSection]}</p>
           </div>
-          <span class="step-count">Ensayo ${activeTrial + 1} de ${trials[activeSection].length}</span>
+          <span class="step-count">Comparación ${activeTrial + 1} de ${trials[activeSection].length}</span>
         </div>
         <div class="trial-layout">${makeTrialMarkup(activeSection, trial, saved)}</div>
         <div id="trial-status" class="status-message hidden" role="status"></div>
@@ -946,13 +1087,119 @@
       return method === 0 ? ["main"] : ["main", "second"];
     }
 
+    function unlockSecondVideo() {
+      const panel = document.querySelector('[data-video-panel="second"]');
+      const video = document.getElementById("video-second");
+      if (!panel || !video || !panel.classList.contains("is-locked")) return;
+      const source = video.dataset.pendingSource;
+      if (!source) {
+        showStatus("No se encontró la ruta del video que sigue.", true);
+        return;
+      }
+      video.appendChild(Object.assign(document.createElement("source"), { src: source, type: "video/mp4" }));
+      video.controls = true;
+      video.load();
+      panel.classList.remove("is-locked");
+      panel.querySelector("[data-video-lock]").remove();
+      panel.querySelector(".fullscreen-button").hidden = false;
+    }
+
+    function getQuestionMetadata(sectionIndex) {
+      const method = sectionIndex % 3;
+      if (method === 0 && sectionIndex === 0) {
+        return [
+          { key: "clarity", scale: acrScale },
+          { key: "naturalness", scale: naturalnessScale },
+          { key: "stability", scale: movementStabilityScale }
+        ];
+      }
+      if (method === 0) {
+        return [
+          { key: "brightness_stability", scale: brightnessStabilityScale },
+          { key: "color", scale: acrScale },
+          { key: "naturalness", scale: naturalnessScale },
+          { key: "stability", scale: imageStabilityScale },
+          { key: "quality", scale: qualityScale }
+        ];
+      }
+      if (method === 1 && sectionIndex === 1) return [{ key: "score", scale: dsisScale }];
+      if (method === 1) {
+        return [
+          { key: "luminosity", scale: dsisScale },
+          { key: "color", scale: dsisScale },
+          { key: "defects", scale: dsisScale },
+          { key: "general", scale: dsisScale }
+        ];
+      }
+      if (sectionIndex === 2) return [{ key: "score", scale: pcScale }];
+      return [
+        { key: "brightness_stability", scale: pcScale },
+        { key: "color", scale: pcScale },
+        { key: "naturalness", scale: pcScale },
+        { key: "stability", scale: pcScale },
+        { key: "quality", scale: pcScale }
+      ];
+    }
+
+    function buildPart2ResponseDetails() {
+      return [3, 4, 5].flatMap(sectionIndex => {
+        const method = ["ACR", "DSIS", "PC"][sectionIndex % 3];
+        return trials[sectionIndex].flatMap((trial, index) => {
+          const answer = getSavedAnswer(sectionIndex, trial);
+          return getQuestionMetadata(sectionIndex).map(question => {
+            const value = answer[question.key];
+            const responseOption = question.scale.find(option => option.value === value);
+            const column = getResponseFieldName(sectionIndex, trial, question.key);
+            if (!Number.isInteger(value) || !responseOption) {
+              throw new Error(`La respuesta de ${column} no tiene un valor válido.`);
+            }
+
+            const detail = {
+              column,
+              method,
+              trial_code: trial.code,
+              presentation_number: index + 1,
+              scene: trial.original,
+              phenomenon: trial.phenomena.join("|"),
+              question_key: question.key,
+              question: part2QuestionLabels[sectionIndex][question.key],
+              value,
+              value_label: responseOption.label
+            };
+            if (method === "PC") {
+              detail.first_video = trial.first;
+              detail.second_video = trial.second;
+              detail.first_algorithm = trial.firstAlgorithm;
+              detail.second_algorithm = trial.secondAlgorithm;
+            } else {
+              detail.original_video = trial.original;
+              detail.processed_video = trial.processed;
+              detail.algorithm = trial.algorithm;
+            }
+            return detail;
+          });
+        });
+      });
+    }
+
     function bindTrialEvents(trial, saved) {
       const methodName = ["ACR", "DSIS", "PC"][activeSection % 3];
+      const trialFieldPrefix = `meta_${trial.code.replaceAll("-", "_")}`;
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_part`, trial.part);
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_phenomenon`, trial.phenomena.join("|"));
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_video`, trial.processed || trial.original);
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_type`, trial.type);
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_method`, methodName);
+      setNetlifyField(`${trialFieldPrefix}_scene`, trial.original);
+      setNetlifyField(`${trialFieldPrefix}_presentation_number`, activeTrial + 1);
+      setNetlifyField(`${trialFieldPrefix}_question_keys`, getQuestionMetadata(activeSection).map(question => question.key).join("|"));
+      setNetlifyField(`${trialFieldPrefix}_response_scales`, JSON.stringify(getQuestionMetadata(activeSection).map(question => ({
+        key: question.key,
+        options: question.scale.map(({ value, label }) => ({ value, label }))
+      }))));
+      setNetlifyField(`${trialFieldPrefix}_file_order`, trial.first
+        ? `${trial.first}|${trial.second}`
+        : trial.processed ? `${trial.original}|${trial.processed}` : trial.original);
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_algorithm`, trial.algorithm || "");
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_original_video`, trial.original || "");
       setNetlifyField(`meta_${trial.code.replaceAll("-", "_")}_processed_video`, trial.processed || "");
@@ -990,12 +1237,23 @@
         video.addEventListener("ended", () => {
           watched.add(watchKey);
           status.textContent = "Video observado hasta el final.";
+          if (slot === "main" && activeSection % 3 === 1) unlockSecondVideo();
           updateNextButton();
         });
         video.addEventListener("error", () => {
+          if (!video.isConnected) return;
           document.querySelector(`[data-video-panel="${slot}"]`).classList.add("has-error");
+          setNetlifyField(`incident_${trial.code.replaceAll("-", "_")}_${slot}`, "video_error");
+        });
+        document.querySelector(`[data-reload-video="video-${slot}"]`).addEventListener("click", () => {
+          document.querySelector(`[data-video-panel="${slot}"]`).classList.remove("has-error");
+          setNetlifyField(`incident_${trial.code.replaceAll("-", "_")}_${slot}_reload`, new Date().toISOString());
+          video.load();
         });
         document.querySelector(`[data-fullscreen="video-${slot}"]`).addEventListener("click", () => enterFullscreen(video));
+      });
+      app.querySelectorAll("[data-unlock-next]").forEach(button => {
+        button.addEventListener("click", unlockSecondVideo);
       });
 
       app.querySelectorAll(".rating-button").forEach(button => {
@@ -1007,27 +1265,19 @@
           if (method === 0) {
             if (attributeKey) {
               answers.acr[trial.code] = { ...(answers.acr[trial.code] || {}), [attributeKey]: value };
-              const fieldCode = trial.processed.toLowerCase();
-              const fieldName = trial.part === 1
-                ? `acr_${fieldCode}_${attributeKey}`
-                : `part2_acr_${fieldCode}_${attributeKey}`;
-              setNetlifyField(fieldName, value);
             }
           } else if (method === 1) {
             if (trial.part === 1) {
               answers.dsis[trial.code] = { score: value };
-              setNetlifyField(`dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}`, value);
             } else if (attributeKey) {
               answers.dsis[trial.code] = { ...(answers.dsis[trial.code] || {}), [attributeKey]: value };
-              setNetlifyField(`part2_dsis_${trial.original.toLowerCase()}_${trial.processed.toLowerCase()}_${attributeKey}`, value);
             }
           } else if (trial.part === 1) {
             answers.pc[trial.code] = { score: value };
-            setNetlifyField(trial.code.replaceAll("-", "_"), value);
           } else if (attributeKey) {
             answers.pc[trial.code] = { ...(answers.pc[trial.code] || {}), [attributeKey]: value };
-            setNetlifyField(`part2_${trial.code.replaceAll("-", "_")}_${attributeKey}`, value);
           }
+          setNetlifyField(getResponseFieldName(activeSection, trial, attributeKey || "score"), value);
           button.closest(".rating-options").querySelectorAll(".rating-button").forEach(option => {
             option.setAttribute("aria-pressed", String(option === button));
           });
@@ -1067,9 +1317,8 @@
           ? acrAttributes.every(attribute => Number.isInteger(answer[attribute.key]))
           : Number.isInteger(answer.score);
       } else if (method === 0) {
-        const required = ["naturalness", "stability", "quality"];
-        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
-        if (trial.phenomena.includes("color")) required.push("color");
+        const required = ["brightness_stability", "color", "naturalness", "stability", "quality"];
+        if (!trial.phenomena.includes("luminosity")) required.splice(required.indexOf("brightness_stability"), 1);
         answered = required.every(key => Number.isInteger(answer[key]));
       } else if (method === 1) {
         const required = ["defects", "general"];
@@ -1077,9 +1326,8 @@
         if (trial.phenomena.includes("color")) required.push("color");
         answered = required.every(key => Number.isInteger(answer[key]));
       } else {
-        const required = ["naturalness", "stability", "quality"];
-        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
-        if (trial.phenomena.includes("color")) required.push("color");
+        const required = ["brightness_stability", "color", "naturalness", "stability", "quality"];
+        if (!trial.phenomena.includes("luminosity")) required.splice(required.indexOf("brightness_stability"), 1);
         answered = required.every(key => Number.isInteger(answer[key]));
       }
       nextButton.disabled = !watchedAll || !answered;
@@ -1136,6 +1384,9 @@
       } else if (activeSection < 5) {
         activeSection += 1;
         activeTrial = 0;
+        renderSectionBreak();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
       } else {
         renderCompletion();
         return;
@@ -1144,19 +1395,39 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function renderSectionBreak() {
+      updateProgress();
+      const nextName = ["un video", "el original y una versión cambiada", "dos versiones A y B", "un video", "el original y una versión cambiada", "dos versiones A y B"][activeSection];
+      app.innerHTML = `
+        <p class="eyebrow">${escapeHTML(progressSections[activeSection].label)}</p>
+        <h2>Terminó esta sección</h2>
+        <p class="intro">Puede descansar un momento. Cuando esté listo, pulse «Continuar». En la siguiente sección verá ${nextName}.</p>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="section-back">← Revisar sección anterior</button>
+          <button type="button" class="button button-primary" id="section-next">Continuar</button>
+        </div>
+      `;
+      document.getElementById("section-back").addEventListener("click", () => {
+        activeSection -= 1;
+        activeTrial = trials[activeSection].length - 1;
+        renderTrial();
+      });
+      document.getElementById("section-next").addEventListener("click", renderTrial);
+    }
+
     function renderCompletion() {
       activeSection = -2;
       updateProgress();
       app.innerHTML = `
         <p class="eyebrow">Último paso</p>
-        <h2>Gracias por completar los ensayos</h2>
+        <h2>Ha terminado de ver los videos</h2>
         <div class="field">
-          <label for="final-comment">Comentario adicional (opcional)</label>
-          <input class="text-input" id="final-comment" maxlength="1000" placeholder="Puede dejar este campo en blanco.">
+          <label for="final-comment">¿Qué instrucción o parte de la evaluación le resultó difícil? (opcional)</label>
+          <textarea class="text-input" id="final-comment" maxlength="1000" placeholder="Puede dejar este espacio vacío."></textarea>
         </div>
         <div id="submit-status" class="status-message hidden" role="alert"></div>
         <div class="actions">
-          <button type="button" class="button button-secondary" id="review-button">← Revisar respuestas</button>
+          <button type="button" class="button button-secondary" id="review-button">Revisar mis respuestas</button>
           <button type="button" class="button button-primary" id="submit-button">Enviar respuestas por correo</button>
         </div>
       `;
@@ -1176,9 +1447,8 @@
       const incompleteAcr = [0, 3].some(sectionIndex => trials[sectionIndex].some(trial => {
         const answer = answers.acr[trial.code] || {};
         if (trial.part === 1) return !acrAttributes.every(attribute => Number.isInteger(answer[attribute.key]));
-        const required = ["naturalness", "stability", "quality"];
-        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
-        if (trial.phenomena.includes("color")) required.push("color");
+        const required = ["brightness_stability", "color", "naturalness", "stability", "quality"];
+        if (!trial.phenomena.includes("luminosity")) required.splice(required.indexOf("brightness_stability"), 1);
         return required.some(key => !Number.isInteger(answer[key]));
       }));
       const incompleteDsis = [1, 4].some(sectionIndex => trials[sectionIndex].some(trial => {
@@ -1192,9 +1462,7 @@
       const incompletePc = [2, 5].some(sectionIndex => trials[sectionIndex].some(trial => {
         const answer = answers.pc[trial.code] || {};
         if (trial.part === 1) return !Number.isInteger(answer.score);
-        const required = ["naturalness", "stability", "quality"];
-        if (trial.phenomena.includes("luminosity")) required.push("luminosity");
-        if (trial.phenomena.includes("color")) required.push("color");
+        const required = ["brightness_stability", "color", "naturalness", "stability", "quality"];
         return required.some(key => !Number.isInteger(answer[key]));
       }));
       const incomplete = incompleteAcr || incompleteDsis || incompletePc;
@@ -1215,14 +1483,17 @@
       submissionBusy = true;
       submitButton.disabled = true;
       submitButton.textContent = "Enviando respuestas…";
-      status.classList.add("hidden");
+      status.textContent = "Estamos enviando sus respuestas. Espere un momento.";
+      status.classList.remove("hidden", "error");
       try {
         const fields = Object.fromEntries(Array.from(new FormData(form).entries())
           .filter(([name]) => name !== "form-name" && name !== "bot-field" && !name.startsWith("ui_")));
         const record = {
           submitted_at: new Date().toISOString(),
           modoEvaluacion: TEST_MODE ? "PRUEBA" : "NORMAL",
-          ...fields
+          ...fields,
+          response_schema_version: "2",
+          part2_response_details: JSON.stringify(buildPart2ResponseDetails())
         };
         await fetch(DRIVE_ENDPOINT, {
           method: "POST",
@@ -1235,7 +1506,7 @@
         submissionBusy = false;
         submitButton.disabled = false;
         submitButton.textContent = "Reintentar envío";
-        status.textContent = `No se pudo enviar la solicitud. Compruebe su conexión e inténtelo de nuevo. ${error.message}`;
+        status.textContent = `Aún no podemos confirmar la recepción. Sus respuestas siguen en esta pantalla. Pulse «Reintentar envío». ${error.message}`;
         status.classList.remove("hidden");
         status.classList.add("error");
       }
@@ -1243,7 +1514,7 @@
 
     function renderThankYou() {
       activeSection = -2;
-      progressLabel.textContent = "Evaluación enviada";
+      progressLabel.textContent = "Envío de respuestas";
       progressFill.style.width = "100%";
       progressBar.setAttribute("aria-valuenow", "72");
       app.innerHTML = `
@@ -1251,7 +1522,7 @@
           <div class="thank-icon" aria-hidden="true">✓</div>
           <p class="eyebrow">Registro completado</p>
           <h2>Gracias por su participación</h2>
-          <p class="intro" style="margin-inline:auto">Se envió la solicitud al servidor para generar un CSV y remitirlo a <a href="mailto:patricio31998@gmail.com">patricio31998@gmail.com</a>. No se descargó ningún archivo en este dispositivo. La entrega depende de que el servicio esté configurado y autorizado.</p>
+          <p class="intro" style="margin-inline:auto">La solicitud se envió al servicio configurado para registrar las respuestas en Drive y enviar el correo. Este navegador no puede confirmar que el servicio haya recibido y guardado las respuestas; consulte con quien dirige la sesión.</p>
         </div>
       `;
     }
