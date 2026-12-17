@@ -218,13 +218,6 @@
       margin-top: 0;
     }
     .rating-column > .rating-section + .rating-section { margin-top: 19px; }
-    .practice-preview {
-      margin-top: 18px;
-      padding: 18px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #f8fafb;
-    }
     .video-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
     .video-panel.is-locked video { display: none; }
     .video-lock { padding: 18px 12px; color: #e8eef3; text-align: center; }
@@ -546,6 +539,7 @@
     let activeTrial = 0;
     let participantId = "";
     let consentGiven = false;
+    let evaluatorMode = false;
     let submissionBusy = false;
 
     setNetlifyField("modoEvaluacion", TEST_MODE ? "PRUEBA" : "NORMAL");
@@ -700,7 +694,7 @@
       if (activeSection === -2) {
         progressFill.style.width = "100%";
         progressBar.setAttribute("aria-valuenow", "72");
-        progressLabel.textContent = "Envío de respuestas";
+        progressLabel.textContent = evaluatorMode ? "Modo evaluador · vista previa finalizada" : "Envío de respuestas";
         return;
       }
       const totalsBeforeSection = trials
@@ -712,9 +706,11 @@
       const percent = Math.round((current / 72) * 100);
       progressFill.style.width = `${percent}%`;
       progressBar.setAttribute("aria-valuenow", String(current));
-      progressLabel.textContent = activeSection < 0
-        ? "Información inicial"
-        : `${progressSections[activeSection].label} · Comparación ${activeTrial + 1} de ${trials[activeSection].length}`;
+      progressLabel.textContent = evaluatorMode
+        ? `Modo evaluador · ${activeSection < 0 ? "Revisión" : `${progressSections[activeSection].label} · Comparación ${activeTrial + 1} de ${trials[activeSection].length}`}`
+        : activeSection < 0
+          ? "Información inicial"
+          : `${progressSections[activeSection].label} · Comparación ${activeTrial + 1} de ${trials[activeSection].length}`;
     }
 
     function renderWelcome() {
@@ -740,10 +736,16 @@
           <span>He leído la información y acepto participar en esta evaluación.</span>
         </label>
         <div class="actions">
-          <span></span>
-          <button class="button button-primary" id="begin-button" type="button">Comenzar la práctica <span aria-hidden="true">→</span></button>
+          <button class="button button-secondary" id="evaluator-button" type="button">Modo evaluador · revisar preguntas y videos</button>
+          <button class="button button-primary" id="begin-button" type="button">Comenzar evaluación <span aria-hidden="true">→</span></button>
         </div>
+        <p class="step-description">El modo evaluador es solo una vista previa: permite avanzar sin responder y no guarda ni envía datos.</p>
       `;
+      document.getElementById("evaluator-button").addEventListener("click", () => {
+        evaluatorMode = true;
+        configureTrialsForParticipant();
+        renderPartIntro(0);
+      });
       document.getElementById("begin-button").addEventListener("click", () => {
         const idInput = document.getElementById("participant-id");
         const consent = document.getElementById("consent-check");
@@ -760,43 +762,9 @@
         setNetlifyField("consent", "Sí");
         consentGiven = true;
         configureTrialsForParticipant();
-        renderPractice();
+        evaluatorMode = false;
+        renderPartIntro(0);
       });
-    }
-
-    function renderPractice() {
-      activeSection = -1;
-      updateProgress();
-      app.innerHTML = `
-        <p class="eyebrow">Práctica guiada · sin puntuación</p>
-        <h2>Fíjese en el cambio y pruebe las respuestas</h2>
-        <div class="notice">
-          <p>En los videos de movimiento, mire el borde del objeto. En los videos de color, mire la zona indicada. El color puede cambiar un poco aunque la zona se vea igual de clara. Si la zona parece más clara o más oscura, cambió su brillo.</p>
-          <p>En una comparación A/B, ambas versiones muestran el mismo objeto. Puede elegir una opción y cambiarla antes de continuar.</p>
-        </div>
-        <section class="practice-preview" aria-label="Práctica de los botones de comparación">
-          <strong>Pruebe los botones A, B e «Iguales»</strong>
-          <p>Esta práctica no guarda respuestas y no incluye videos de ejemplo. Sirve para conocer las opciones; en la evaluación real verá cada video y podrá reproducirlo de nuevo.</p>
-          <div class="rating-options scale-seven" id="practice-options">
-            ${ratingButtons(pcScale, null, null, true)}
-          </div>
-        </section>
-        <div class="actions">
-          <button type="button" class="button button-secondary" id="practice-back">← Volver</button>
-          <button type="button" class="button button-primary" id="practice-next" disabled>Empezar la evaluación</button>
-        </div>
-      `;
-      const options = document.getElementById("practice-options");
-      options.querySelectorAll(".rating-button").forEach(button => {
-        button.addEventListener("click", () => {
-          options.querySelectorAll(".rating-button").forEach(option => {
-            option.setAttribute("aria-pressed", String(option === button));
-          });
-          document.getElementById("practice-next").disabled = false;
-        });
-      });
-      document.getElementById("practice-back").addEventListener("click", renderWelcome);
-      document.getElementById("practice-next").addEventListener("click", () => renderPartIntro(0));
     }
 
     function formatScore(value, label, showValue = true) {
@@ -1072,6 +1040,7 @@
           </div>
           <span class="step-count">Comparación ${activeTrial + 1} de ${trials[activeSection].length}</span>
         </div>
+        ${evaluatorMode ? `<div class="notice"><strong>Modo evaluador · vista previa</strong><p>Puede avanzar sin seleccionar respuestas. Sus selecciones no se guardan y esta vista no permite enviar resultados.</p></div>` : ""}
         <div class="trial-layout">${makeTrialMarkup(activeSection, trial, saved)}</div>
         <div id="trial-status" class="status-message hidden" role="status"></div>
         <div class="actions">
@@ -1079,6 +1048,9 @@
           <button type="button" class="button button-primary" id="next-button">${activeSection === 5 && activeTrial === trials[5].length - 1 ? "Finalizar evaluación" : "Siguiente"} →</button>
         </div>
       `;
+      if (evaluatorMode) {
+        app.querySelectorAll(".rating-button").forEach(button => { button.disabled = true; });
+      }
       bindTrialEvents(trial, saved);
     }
 
@@ -1258,6 +1230,7 @@
 
       app.querySelectorAll(".rating-button").forEach(button => {
         button.addEventListener("click", () => {
+          if (evaluatorMode) return;
           const value = Number(button.dataset.score);
           const method = activeSection % 3;
           const attributeContainer = button.closest("[data-attribute-key]");
@@ -1309,6 +1282,10 @@
       const requiredSlots = getRequiredVideoSlots(activeSection);
       const watchedAll = TEST_MODE
         || requiredSlots.every(slot => watched.has(`${trial.code}:${slot}`));
+      if (evaluatorMode) {
+        nextButton.disabled = !watchedAll;
+        return;
+      }
       const answer = getSavedAnswer(activeSection, trial);
       const method = activeSection % 3;
       let answered = false;
@@ -1418,6 +1395,24 @@
     function renderCompletion() {
       activeSection = -2;
       updateProgress();
+      if (evaluatorMode) {
+        app.innerHTML = `
+          <p class="eyebrow">Modo evaluador · vista previa</p>
+          <h2>Terminó de revisar las preguntas y los videos</h2>
+          <p class="intro">Esta vista previa no guardó ni envió respuestas.</p>
+          <div class="actions">
+            <button type="button" class="button button-secondary" id="review-button">Revisar desde el inicio</button>
+            <button type="button" class="button button-primary" id="exit-evaluator-button">Salir del modo evaluador</button>
+          </div>
+        `;
+        document.getElementById("review-button").addEventListener("click", () => {
+          activeSection = 0;
+          activeTrial = 0;
+          renderTrial();
+        });
+        document.getElementById("exit-evaluator-button").addEventListener("click", () => window.location.reload());
+        return;
+      }
       app.innerHTML = `
         <p class="eyebrow">Último paso</p>
         <h2>Ha terminado de ver los videos</h2>
@@ -1440,6 +1435,7 @@
     }
 
     async function submitSurvey() {
+      if (evaluatorMode) return;
       if (submissionBusy) return;
       const submitButton = document.getElementById("submit-button");
       const status = document.getElementById("submit-status");
