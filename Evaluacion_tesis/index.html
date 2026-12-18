@@ -841,11 +841,36 @@
           }
         ]
         : [
-          { key: "brightness_stability", label: "Brillo", prompt: "¿En cuál se mantiene más constante el brillo de la zona indicada?" },
-          { key: "color", label: "Color", prompt: "¿En cuál distingue con más facilidad el cambio de color?" },
-          { key: "naturalness", label: "Naturalidad", prompt: "¿En cuál le parecen más naturales los colores?" },
-          { key: "stability", label: "Estabilidad", prompt: "¿En cuál se ve la imagen más estable a lo largo del video?" },
-          { key: "quality", label: "Preferencia general", prompt: "En conjunto, ¿qué versión prefiere para observar el color de la zona indicada?" }
+          {
+            key: "brightness_stability",
+            label: "Brillo",
+            prompt: "¿En cuál se mantiene más constante el brillo de la zona indicada?",
+            helper: "Fíjese si el cambio de tono se aprecia sin que la zona parezca aclararse u oscurecerse."
+          },
+          {
+            key: "color",
+            label: "Color",
+            prompt: "¿En cuál distingue con más facilidad el cambio de color?",
+            helper: "Compare el mismo punto o zona en ambos videos y fíjese en cuál se distingue mejor el cambio de tono."
+          },
+          {
+            key: "naturalness",
+            label: "Naturalidad",
+            prompt: "¿En cuál le parecen más naturales los colores?",
+            helper: "Observe si los tonos se ven uniformes y naturales, sin manchas ni cambios de color extraños."
+          },
+          {
+            key: "stability",
+            label: "Estabilidad",
+            prompt: "¿En cuál se ve la imagen más estable a lo largo del video?",
+            helper: "Fíjese si el color se mantiene uniforme durante el video, sin parpadeos ni variaciones inesperadas."
+          },
+          {
+            key: "quality",
+            label: "Preferencia general",
+            prompt: "En conjunto, ¿qué versión prefiere para observar el color de la zona indicada?",
+            helper: "Considere lo fácil que es percibir el cambio de color, la estabilidad del brillo y el aspecto general de la imagen."
+          }
         ];
       return questions.map(question => ({ ...question, scale: ccrScale }));
     }
