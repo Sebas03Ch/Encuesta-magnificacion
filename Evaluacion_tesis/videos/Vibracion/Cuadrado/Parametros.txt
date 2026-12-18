@@ -1,0 +1,39 @@
+﻿VIBRACIÓN DEL CUADRADO
+
+ARCHIVOS Y POSICIÓN EN LA COMPARACIÓN
+
+01_Original_o02.mp4       arriba a la izquierda
+02_EVM_p04.mp4            arriba a la derecha
+03_PVM_p05.mp4            abajo a la izquierda
+04_Riesz_p06.mp4          abajo a la derecha
+05_Comparacion_Vibracion_Cuadrado.mp4
+
+El montaje presenta las cuatro vistas al mismo tiempo. Cada panel conserva 400 × 400 px. Los nombres de método y códigos de la web figuran fuera de la imagen. Para las comparaciones anónimas de la encuesta se usan los pares de archivos individuales de la carpeta videos.
+
+ORIGINAL Y PARÁMETROS COMUNES
+
+Escena sintética de la tesis. MATLAB R2024a con AlgorritmoVM.
+Cada video individual tiene 400 × 400 px, 30 fps, 300 cuadros y 10 segundos.
+Cuadrado con lado de 192 px, bordes suavizados (σ = 1,6 px) y fondo gris RGB (92, 92, 92).
+Cada método se aplicó a la misma fuente sin compresión. Los resultados individuales están codificados en MP4 con calidad 100.
+Figura gris RGB (181, 181, 181). Traslación vertical (eje Y), sinusoidal a 2 Hz con amplitud nominal de 0,20 px respecto del centro.
+Objetivo de observación. Seguir el desplazamiento y valorar la naturalidad del movimiento y la conservación de la forma.
+
+PROCESAMIENTO
+
+Los tres métodos usan α = 10, banda de 1 a 3 Hz, muestreo de 30 Hz y complementos desactivados.
+EVM. Pirámide laplaciana, filtro temporal ideal por FFT, longitud de onda de corte de 16 px y factor cromático 0. Se procesaron dos ciclos completos (30 cuadros) y se repitió diez veces la salida periódica.
+PVM. Pirámide orientable de octava, cuatro orientaciones, escala 1, filtro FIRWindowBP de ventana Hamming y suavizado σ = 3. Procesamiento de los 300 cuadros.
+Riesz. Pirámide de Riesz con todos los niveles de detalle predeterminados, Butterworth pasabanda (orden de prototipo 1) y suavizado σ = 2. Procesamiento de los 300 cuadros.
+
+MEDICIONES DE LOS MP4 INDIVIDUALES
+
+Se midió la amplitud de desplazamiento vertical (eje Y) del centro entre bordes. Los valores incluyen los efectos de la codificación del video.
+
+Método      Amplitud (px)    Ganancia     Pico (Hz)
+Original    0,173            1,00×        2,0
+EVM         1,068            6,18×        2,0
+PVM         1,931            11,18×       2,0
+Riesz       1,444            8,36×        2,0
+
+La ganancia medida es la amplitud de cada MP4 dividida por la amplitud del original. El valor α es el ajuste nominal del algoritmo. Las mediciones corresponden a los archivos individuales antes de armar el montaje.

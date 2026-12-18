@@ -408,8 +408,22 @@
       { folder: "03_Rostro_UBFC_5", stem: "rostro_tono_5_color" },
       { folder: "04_Rostro_UBFC_11", stem: "rostro_tono_11_color" }
     ];
+    const syntheticVideoSources = {
+      P01: "./videos/Vibracion/Circulo/02_EVM_p01.mp4",
+      P02: "./videos/Vibracion/Circulo/03_PVM_p02.mp4",
+      P03: "./videos/Vibracion/Circulo/04_Riesz_p03.mp4",
+      P04: "./videos/Vibracion/Cuadrado/02_EVM_p04.mp4",
+      P05: "./videos/Vibracion/Cuadrado/03_PVM_p05.mp4",
+      P06: "./videos/Vibracion/Cuadrado/04_Riesz_p06.mp4",
+      P13: "./videos/Color/Circulo/02_EVM_p13.mp4",
+      P14: "./videos/Color/Circulo/03_PVM_p14.mp4",
+      P15: "./videos/Color/Circulo/04_Riesz_p15.mp4",
+      P16: "./videos/Color/Cuadrado/02_EVM_p16.mp4",
+      P17: "./videos/Color/Cuadrado/03_PVM_p17.mp4",
+      P18: "./videos/Color/Cuadrado/04_Riesz_p18.mp4"
+    };
     function getVideoSource(code, trial) {
-      return `./videos/${code.toLowerCase()}.mp4`;
+      return syntheticVideoSources[code] || `./videos/${code.toLowerCase()}.mp4`;
     }
     const trials = buildTrials();
     const answers = { ccr: {} };
@@ -645,12 +659,12 @@
 
     function sceneTarget(trial) {
       const targets = {
-        O01: "Mire los bordes de la barra y observe si cambia de posición de un lado a otro.",
-        O02: "Mire el borde superior del rectángulo y observe si cambia de altura.",
+        O01: "Mire el contorno del círculo y observe si se desplaza de un lado a otro.",
+        O02: "Mire los bordes del cuadrado y observe si se desplaza hacia arriba o hacia abajo.",
         O03: "Mire la unión de la parte superior izquierda y observe si cambia de posición hacia los lados.",
         O04: "Mire el borde de abajo de la cubierta negra, justo encima de la pieza metálica clara. Observe si cambia de altura.",
-        O05: "Mire el disco de la izquierda. Puede mirar también el disco de la derecha para comparar.",
-        O06: "Mire el centro de la figura ovalada.",
+        O05: "Mire el centro del círculo y observe los cambios de tono.",
+        O06: "Mire el centro del cuadrado y observe los cambios de tono.",
         O07: "Mire la piel de ambas mejillas a lo largo del video.",
         O08: "Mire la piel de ambas mejillas a lo largo del video."
       };

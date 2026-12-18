@@ -1,0 +1,39 @@
+﻿COLOR DEL CUADRADO
+
+ARCHIVOS Y POSICIÓN EN LA COMPARACIÓN
+
+01_Original_o06.mp4       arriba a la izquierda
+02_EVM_p16.mp4            arriba a la derecha
+03_PVM_p17.mp4            abajo a la izquierda
+04_Riesz_p18.mp4          abajo a la derecha
+05_Comparacion_Color_Cuadrado.mp4
+
+El montaje presenta las cuatro vistas al mismo tiempo. Cada panel conserva 400 × 400 px. Los nombres de método y códigos de la web figuran fuera de la imagen. Para las comparaciones anónimas de la encuesta se usan los pares de archivos individuales de la carpeta videos.
+
+ORIGINAL Y PARÁMETROS COMUNES
+
+Escena sintética de la tesis. MATLAB R2024a con AlgorritmoVM.
+Cada video individual tiene 400 × 400 px, 30 fps, 300 cuadros y 10 segundos.
+Cuadrado con lado de 192 px, bordes suavizados (σ = 1,6 px) y fondo gris RGB (92, 92, 92).
+Cada método se aplicó a la misma fuente sin compresión. Los resultados individuales están codificados en MP4 con calidad 100.
+Figura inmóvil. Color base RGB (117, 152, 170). Modulación sinusoidal de 1,2 Hz, B ±5 y G ∓0,971 niveles, con R fijo. Se compensó el verde para mantener la luminancia antes de cuantizar.
+Objetivo de observación. Distinguir el cambio de tono en el centro, comprobar si el brillo se mantiene estable y observar si aparecen manchas o bordes extraños.
+
+PROCESAMIENTO
+
+Los tres métodos usan α = 10, canales de crominancia I/Q, banda ideal de 0,9 a 2,3 Hz por FFT y resolución de trabajo de 100 × 100 px. El incremento se reconstruye a 400 × 400 px. Complementos desactivados.
+EVM. Filtrado espacial con dos reducciones de escala y amplificación lineal del cambio de crominancia.
+PVM adaptado a color. Pirámide orientable de cuatro orientaciones por octava. Amplificación de las amplitudes locales y del residuo con signo, conservando la fase.
+Riesz adaptado a color. Pirámide de Riesz con amplificación de amplitudes monogénicas y del residuo con signo. Se conservan la fase y la orientación.
+
+MEDICIONES DE LOS MP4 INDIVIDUALES
+
+Amplitud del canal azul (B) en el centro de 40 × 40 px. La columna de brillo mide la amplitud de luminancia Y en esa misma región. Los valores están en niveles de 8 bits.
+
+Método      Color       Ganancia     Brillo Y     Pico (Hz)
+Original    5,184       1,00×        0,000        1,2
+EVM         56,325      10,86×       0,148        1,2
+PVM         54,712      10,55×       0,151        1,2
+Riesz       56,047      10,81×       0,153        1,2
+
+La ganancia medida es la amplitud de cada MP4 dividida por la amplitud del original. El valor α es el ajuste nominal del algoritmo. Las mediciones corresponden a los archivos individuales antes de armar el montaje.
