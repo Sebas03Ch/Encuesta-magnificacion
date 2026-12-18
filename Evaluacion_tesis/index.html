@@ -202,7 +202,7 @@
       margin-top: 20px;
     }
     .ccr-layout {
-      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
       grid-template-areas: "instruction instruction" "videos questions";
       column-gap: clamp(18px, 3vw, 36px);
     }
@@ -216,7 +216,8 @@
       gap: 10px;
       min-width: 0;
     }
-    .ccr-video-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .ccr-video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .ccr-video-grid.wide-videos { grid-template-columns: minmax(0, 1fr); }
     .ccr-video-grid > .video-panel { min-width: 0; justify-self: center; }
     .ccr-layout > .rating-column { grid-area: questions; min-width: 0; }
     .rating-column > .trial-rating-heading {
@@ -756,6 +757,7 @@
     }
 
     function renderTrial() {
+      window.scrollTo(0, 0);
       window.clearTimeout(readingTimer);
       readingTimer = null;
       readingToken += 1;
@@ -865,23 +867,46 @@
     }
 
     function fitComparisonVideos() {
-      const grid = document.querySelector(".ccr-video-grid");
-      if (!grid) return;
+      const videoColumn = app.querySelector(".video-column");
+      const grid = app.querySelector(".ccr-video-grid");
+      const syncRow = app.querySelector(".sync-row");
+      if (!videoColumn || videoColumn.hidden || !grid || !syncRow) return;
       const videos = Array.from(grid.querySelectorAll("video"));
       if (videos.length !== 2 || videos.some(video => !video.videoWidth || !video.videoHeight)) return;
-      const gridStyles = getComputedStyle(grid);
-      const columns = gridStyles.gridTemplateColumns.split(" ").length;
-      const gap = Number.parseFloat(gridStyles.columnGap) || 0;
-      const columnWidth = (grid.clientWidth - gap * (columns - 1)) / columns;
+
       const aspectRatio = videos[0].videoWidth / videos[0].videoHeight;
-      const maxHeight = Math.min(window.innerHeight * 0.4, 480);
-      const width = Math.min(columnWidth, maxHeight * aspectRatio);
+      grid.classList.toggle("wide-videos", aspectRatio >= 1.25);
+      const gridStyles = getComputedStyle(grid);
+      const columnStyles = getComputedStyle(videoColumn);
+      const columns = Math.min(videos.length, gridStyles.gridTemplateColumns.split(" ").length);
+      const rows = Math.ceil(videos.length / columns);
+      const panelChrome = Math.max(...videos.map(video => {
+        return video.parentElement.getBoundingClientRect().height - video.getBoundingClientRect().height;
+      }));
+      const rowGap = Number.parseFloat(gridStyles.rowGap) || 0;
+      const gridColumnGap = Number.parseFloat(gridStyles.columnGap) || 0;
+      const trackWidth = (grid.clientWidth - gridColumnGap * (columns - 1)) / columns;
+      const availableHeight = window.innerHeight - Math.max(videoColumn.getBoundingClientRect().top, 16) - 12;
+      const videoColumnGap = Number.parseFloat(columnStyles.rowGap) || 0;
+      const videoHeight = Math.max(1, (availableHeight - panelChrome * rows - rowGap * (rows - 1) - syncRow.getBoundingClientRect().height - videoColumnGap) / rows);
+      const width = Math.min(trackWidth, videoHeight * aspectRatio);
       videos.forEach(video => {
         video.closest(".video-panel").style.width = `${width}px`;
       });
     }
 
+    let videoFitScheduled = false;
+    function scheduleComparisonVideoFit() {
+      if (videoFitScheduled) return;
+      videoFitScheduled = true;
+      window.requestAnimationFrame(() => {
+        videoFitScheduled = false;
+        fitComparisonVideos();
+      });
+    }
+
     window.addEventListener("resize", fitComparisonVideos);
+    window.addEventListener("scroll", scheduleComparisonVideoFit, { passive: true });
 
     function bindTrialEvents(trial, saved) {
       const methodName = "CCR";
